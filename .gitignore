@@ -23,3 +23,8 @@ docs/design_system/assets/fonts/**/*.woff2
 
 # Launch videos from /brag (generated, large)
 brag-output*/
+
+# agente Windows (.NET)
+agent/**/bin/
+agent/**/obj/
+*.csproj.user

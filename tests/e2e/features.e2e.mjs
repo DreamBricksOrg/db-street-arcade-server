@@ -172,6 +172,23 @@ await scenario('ajustes do jogo: o formulário vem do jogo e o servidor recusa v
   assert.deepEqual(saved.body.gameConfig, { roundMs: 60000, extra: 'x' })
 })
 
+// ── Visual do controle ───────────────────────────────────────────────────────
+await scenario('controle: skin salvo pelo operador é lido sem login; imagem inválida e anônimo são barrados', async () => {
+  const t = await newTotem()
+  const PNG = 'data:image/png;base64,iVBORw0KGgo='
+  const skin = { bg: { color: '#112233', image: PNG }, buttons: { A: { x: 80, y: 70, size: 25, color: '#00ff00', image: PNG } } }
+  assert.equal((await j('PUT', `/api/totems/${t._id}/pad-skin`, { skin })).status, 401, 'sem login')
+  assert.equal((await j('PUT', `/api/totems/${t._id}/pad-skin`, { skin }, OP)).status, 204)
+  const got = await j('GET', `/api/totems/${t._id}/pad-skin`)
+  assert.equal(got.status, 200)
+  assert.equal(got.body.skin.buttons.A.size, 25)
+  assert.equal(got.body.skin.bg.image, PNG)
+  const bad = await j('PUT', `/api/totems/${t._id}/pad-skin`, { skin: { buttons: { A: { x: 1, y: 1, size: 20, image: 'https://x.com/a.png' } } } }, OP)
+  assert.equal(bad.status, 400)
+  assert.equal((await j('PUT', `/api/totems/${t._id}/pad-skin`, { skin: null }, OP)).status, 204)
+  assert.equal((await j('GET', `/api/totems/${t._id}/pad-skin`)).body.skin, null)
+})
+
 // ── Cleanup ──────────────────────────────────────────────────────────────────
 for (const id of created) await j('DELETE', `/api/totems/${id}`, null, OP)
 server.kill()

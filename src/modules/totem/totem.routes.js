@@ -715,6 +715,31 @@ async function totemRoutes(fastify) {
     return { paused }
   })
 
+  // ── Visual do controle (cores, posição, PNGs) ──────────────────────────────
+  // GET é público: o celular do jogador busca ao abrir o controle.
+  fastify.get('/api/totems/:id/pad-skin', {
+    schema: { tags: ['Totems'], summary: 'Custom look of the phone gamepad', params: totemIdParam, response: { 404: errorResponse } },
+  }, async (request, reply) => {
+    const totem = await service.findTotem(request.params.id)
+    if (!totem) return reply.status(404).send({ error: 'Totem not found' })
+    reply.header('Cache-Control', 'no-cache')
+    return { skin: totem.padSkin ?? null }
+  })
+
+  fastify.put('/api/totems/:id/pad-skin', {
+    bodyLimit: 4 * 1024 * 1024,   // até 8 PNGs de botão + fundo em base64
+    config: { ...OPERATOR, audit: 'totem.pad-skin' },
+    schema: {
+      tags: ['Totems'], summary: 'Set (or reset with skin: null) the phone gamepad look', params: totemIdParam,
+      body: { type: 'object', properties: { skin: { type: 'object', nullable: true, additionalProperties: true } }, required: ['skin'] },
+      response: { 204: { type: 'null' }, 400: errorResponse, 404: errorResponse },
+    },
+  }, async (request, reply) => {
+    const result = await service.setPadSkin(request.params.id, request.body.skin)
+    if (!result.ok) return reply.status(result.error === 'Totem not found' ? 404 : 400).send({ error: result.error })
+    return reply.status(204).send()
+  })
+
   // ── Totem key (game → backend auth) ────────────────────────────────────────
   fastify.post('/api/totems/:id/game-key', {
     config: OPERATOR,

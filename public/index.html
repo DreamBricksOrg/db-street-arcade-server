@@ -464,6 +464,72 @@
     </form>
   </dialog>
 
+  <!-- ── Controle do celular: posição, tamanho, cor e PNGs dos botões ───────── -->
+  <dialog id="padDialog" class="db-dialog db-dialog--wide" aria-labelledby="pad-title">
+    <form method="dialog" onsubmit="return false">
+      <div class="db-dialog__head">
+        <div>
+          <h2 class="db-dialog__title" id="pad-title">Controle do celular</h2>
+          <p class="db-dialog__desc" id="pad-totem-name"></p>
+        </div>
+        <button class="db-icon-btn" type="button" data-close aria-label="Fechar"><svg><use href="#i-x"/></svg></button>
+      </div>
+      <div class="db-dialog__body">
+        <div class="pad-editor">
+          <div class="pad-editor__stage">
+            <div class="pad-stage" id="pad-stage" style="aspect-ratio: 2 / 1"></div>
+            <div class="db-seg" role="radiogroup" aria-label="Orientação da prévia">
+              <label><input type="radio" name="pad-aspect" value="2 / 1" checked /><span>Celular deitado</span></label>
+              <label><input type="radio" name="pad-aspect" value="9 / 16" /><span>Celular em pé</span></label>
+            </div>
+            <span class="db-hint">Arraste os botões (ou use as setas do teclado). O tamanho é relativo ao menor lado da tela.</span>
+          </div>
+          <div class="pad-editor__panel">
+            <div class="db-field">
+              <span class="db-label">Botão <strong id="pad-btn-name"></strong></span>
+              <label class="db-label" for="pad-size">Tamanho: <output id="pad-size-out"></output></label>
+              <input id="pad-size" type="range" min="6" max="60" step="1" />
+            </div>
+            <div class="db-field">
+              <label class="db-label" for="pad-color">Cor</label>
+              <div class="pad-row">
+                <input id="pad-color" type="color" />
+                <button class="db-btn db-btn--ghost db-btn--sm" type="button" id="pad-color-clear">Cor padrão</button>
+              </div>
+            </div>
+            <div class="db-field">
+              <label class="db-label" for="pad-image">PNG no lugar do botão</label>
+              <div class="pad-row">
+                <input id="pad-image" type="file" accept="image/png,image/webp,image/jpeg" />
+                <button class="db-btn db-btn--ghost db-btn--sm" type="button" id="pad-image-clear" hidden>Remover</button>
+              </div>
+            </div>
+            <hr />
+            <div class="db-field">
+              <label class="db-label" for="pad-bg-color">Fundo — cor</label>
+              <div class="pad-row">
+                <input id="pad-bg-color" type="color" />
+                <button class="db-btn db-btn--ghost db-btn--sm" type="button" id="pad-bg-color-clear">Cor padrão</button>
+              </div>
+            </div>
+            <div class="db-field">
+              <label class="db-label" for="pad-bg-image">Fundo — PNG</label>
+              <div class="pad-row">
+                <input id="pad-bg-image" type="file" accept="image/png,image/webp,image/jpeg" />
+                <button class="db-btn db-btn--ghost db-btn--sm" type="button" id="pad-bg-image-clear" hidden>Remover</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="db-callout db-callout--danger" id="pad-error" role="alert" hidden></div>
+      </div>
+      <div class="db-dialog__foot">
+        <button class="db-btn db-btn--ghost" type="button" id="pad-reset">Restaurar padrão</button>
+        <button class="db-btn db-btn--primary" type="button" id="pad-save">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- ── User form (admin) ──────────────────────────────────────────────────── -->
   <dialog id="userDialog" class="db-dialog" aria-labelledby="user-form-title">
     <form method="dialog" id="user-form" novalidate>
@@ -513,5 +579,6 @@
 
   <script type="module" src="/dashboard.js"></script>
   <script type="module" src="/dashboard-views.js"></script>
+  <script type="module" src="/pad-editor.js"></script>
 </body>
 </html>

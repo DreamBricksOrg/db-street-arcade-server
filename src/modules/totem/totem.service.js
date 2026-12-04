@@ -13,6 +13,7 @@ import { queueKey }        from '../../lib/channels.js'
 import { env }             from '../../config/env.js'
 import { createLogger }    from '../../lib/logger.js'
 import { newTotemKey }     from '../../lib/auth.js'
+import { sanitizePadSkin } from '../../lib/padSkin.js'
 
 const log = createLogger('totem.service')
 
@@ -148,6 +149,20 @@ export class TotemService {
     await this.repo.update(id, paused
       ? { paused: true, pausedAt: new Date(), pausedBy: by }
       : { paused: false, pausedAt: null, pausedBy: null })
+    return { ok: true }
+  }
+
+  /** Visual do controle; `null` volta ao padrão. */
+  async setPadSkin(id, skin) {
+    const exists = await this.repo.findById(id)
+    if (!exists) return { ok: false, error: 'Totem not found' }
+    let padSkin = null
+    if (skin !== null) {
+      const v = sanitizePadSkin(skin)
+      if (!v.ok) return v
+      padSkin = v.skin
+    }
+    await this.repo.update(id, { padSkin })
     return { ok: true }
   }
 

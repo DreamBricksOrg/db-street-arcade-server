@@ -12,6 +12,7 @@
 import { ArcadeWsClient } from '/websocket-client.js'
 import { initGamepad }    from '/gamepad.js'
 import { initXboxPad }    from '/xbox-pad.js'
+import { applySkin }      from '/pad-skin.js'
 import { getPlayer, setPlayer } from '/player-store.js'
 import { createAudio }          from '/audio/engine.js'
 import { profileFor }           from '/audio/profiles.js'
@@ -75,6 +76,14 @@ async function boot(sid) {
   document.title           = `Street Arcade — ${session.nickname || sid.slice(0, 8)}`
   $sidLabel.textContent    = session.nickname || sid.slice(0, 8) + '…'
   if (session.nickname) $sidLabel.classList.add('is-nick')
+
+  // 3b. Visual personalizado do controle (opcional; falha = visual padrão)
+  if (session.controller !== 'xbox' && session.totemId) {
+    try {
+      const r = await fetch(`/api/totems/${session.totemId}/pad-skin`)
+      if (r.ok) applySkin((await r.json()).skin)
+    } catch { /* sem skin */ }
+  }
 
   // 4. Transition to play screen
   $loading.style.display = 'none'

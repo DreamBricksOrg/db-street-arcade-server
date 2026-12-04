@@ -77,8 +77,6 @@
   content: ''; width: 6px; height: 6px; flex: none;
   border-radius: 50%; background: currentColor;
 }
-.db-badge--live::before { animation: db-pulse 2s ease-in-out infinite; }
-@keyframes db-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
 .db-badge--brand   { --badge-fg: var(--db-blue-700);       --badge-bg: var(--db-blue-50); }
 .db-badge--success { --badge-fg: var(--db-success-ink);    --badge-bg: var(--db-success-100); }
 .db-badge--warning { --badge-fg: var(--db-warning-ink); --badge-bg: var(--db-warning-100); }
@@ -319,7 +317,7 @@
 @keyframes sa-loader { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .sa-mark, .sa-mascot, .db-dialog[open], .db-toast, .db-badge--live::before { animation: none; }
+  .sa-mark, .sa-mascot, .db-dialog[open], .db-toast { animation: none; }
   .db-card--hover:hover { transform: none; }
   .sa-loader::before { animation-duration: 3s; }
 }

@@ -371,7 +371,7 @@ function renderCard(totem, card, rows) {
     const parts = []
     if (totem.ip || totem.agent) parts.push(`${physical.sessions}/${totem.maxPlayers ?? 2} no totem`)
     if (webPlayers) parts.push(`${webPlayers} na web`)
-    status.innerHTML = `<span class="db-badge db-badge--success db-badge--dot db-badge--live">${parts.join(' · ')}</span>`
+    status.innerHTML = `<span class="db-badge db-badge--success db-badge--dot">${parts.join(' · ')}</span>`
   }
 
   endAll.innerHTML = (totem.ip || totem.agent) && physical.sessions > 0

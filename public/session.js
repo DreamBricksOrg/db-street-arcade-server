@@ -171,7 +171,7 @@ function paintSound(muted) {
 }
 
 function setConnected(connected) {
-  $conn.className   = 'db-badge db-badge--dot ' + (connected ? 'db-badge--success' : 'db-badge--warning db-badge--live')
+  $conn.className   = 'db-badge ' + (connected ? 'db-badge--success' : 'db-badge--warning')
   $conn.textContent = connected ? 'Conectado' : 'Reconectando…'
 }
 

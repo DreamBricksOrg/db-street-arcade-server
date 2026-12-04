@@ -29,6 +29,7 @@ import { drawNickname }      from '../../lib/nicknames.js'
 const log = createLogger('totem.queue')
 
 const HEARTBEAT_SECS = 45    // o celular consulta a fila a cada 3s; quem fechou a aba deixa de ocupar a vez rápido
+const AGENT_OFFLINE_MS = Number(process.env.AGENT_OFFLINE_MS) || 60_000   // sem agente por tanto tempo → sessões encerradas e fila limpa
 const NICK_SECS      = 6 * 3600   // a returning player keeps the same animal
 
 export class TotemQueueService {
@@ -68,6 +69,10 @@ export class TotemQueueService {
 
     // Paused by the operator: nobody new gets in (players already waiting stay).
     if (totem.paused) return { ok: false, code: 423, error: 'Totem paused' }
+    // Totem Windows: sem o agente conectado não há controle para entregar
+    if (totem.agent && !(await this._fastify.agentOnline?.(totemId))) {
+      return { ok: false, code: 423, error: 'O jogo está offline' }
+    }
 
     const nickname = await this._nicknameFor(totemId, instanceId, playerId)
     const maxPlayers = totem.maxPlayers ?? env.sessionMaxPlayers
@@ -277,6 +282,24 @@ export class TotemQueueService {
       const reason = s.status === 'reserved' ? 'no_show' : 'timeout'
       await this.endSession(s._id, reason).catch(err =>
         log.error({ err: err.message, sessionId: s._id }, 'Sweep endSession failed'))
+    }
+  }
+
+  /**
+   * Totem Windows sem agente há mais de AGENT_OFFLINE_MS: encerra as sessões e
+   * limpa a fila, para ninguém esperar por um PC que não volta.
+   */
+  async sweepAgents() {
+    const totems = await this._totems.repo.col.find({ agent: { $ne: null } }).toArray()
+    for (const t of totems) {
+      const id = t._id.toString()
+      if (await this._fastify.agentOnline(id)) continue
+      const seen = await this._fastify.agentLastSeen(id)
+      if (seen && Date.now() - seen < AGENT_OFFLINE_MS) continue
+      const { endedCount } = await this.endAllForTotem(id, 'agent_offline')
+      const waiting = await this._queueLen(id, 'default')
+      if (waiting) await this.clearQueue(id, 'default')
+      if (endedCount || waiting) log.warn({ totemId: id, endedCount, waiting }, 'Agent offline — sessions ended, queue cleared')
     }
   }
 
@@ -494,6 +517,7 @@ export class TotemQueueService {
       queuedAt,
       site,
       nickname,
+      transport: totem.agent ? 'agent' : null,
     })
     await this.cache.set(session)
     await this._publishQueueEvent(totemId, instanceId)

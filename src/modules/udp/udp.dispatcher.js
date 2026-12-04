@@ -84,6 +84,7 @@ export class UdpDispatcher {
     return {
       totemId:    s.totemId ?? null,
       instanceId: s.instanceId ?? 'default',
+      transport:  s.transport ?? null,
       totems:     Array.isArray(s.totems) ? s.totems : [],
     }
   }
@@ -95,7 +96,7 @@ export class UdpDispatcher {
     const { sessionId, playerId, data, ts } = msg
     const { action, state } = data ?? {}
 
-    if (!sessionId || !action || !state) {
+    if (!sessionId || !action || !(state || 'x' in data || 'v' in data)) {
       log.warn({ sessionId }, 'Malformed input message — skipping')
       return
     }
@@ -104,7 +105,7 @@ export class UdpDispatcher {
     const target = this.targets.get(sessionId)
     if (!target) return
 
-    await this.output.send(target, this._buildPacket(sessionId, playerId, action, state, ts))
+    await this.output.send(target, this._buildPacket(sessionId, playerId, data, ts))
   }
 
   async _handleEvent(raw) {
@@ -118,13 +119,14 @@ export class UdpDispatcher {
   }
 
   /** Builds the compact packet per PLAN TASK-U5.2 (always < 512 bytes). */
-  _buildPacket(sessionId, playerId, action, state, ts) {
-    return {
+  _buildPacket(sessionId, playerId, { action, state, x, y, v }, ts) {
+    const base = {
       sid: sessionId.slice(0, 8),
       pid: (playerId ?? '').slice(0, 8),
       a:   action,
-      s:   state === 'pressed' ? 1 : 0,
-      ts:  Number(String(ts ?? Date.now()).slice(-7)),
     }
+    const stamp = { ts: Number(String(ts ?? Date.now()).slice(-7)) }
+    if (state) return { ...base, s: state === 'pressed' ? 1 : 0, ...stamp }
+    return v !== undefined ? { ...base, v, ...stamp } : { ...base, x, y, ...stamp }   // gatilho | stick
   }
 }

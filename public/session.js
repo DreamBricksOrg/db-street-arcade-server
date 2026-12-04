@@ -11,6 +11,7 @@
 
 import { ArcadeWsClient } from '/websocket-client.js'
 import { initGamepad }    from '/gamepad.js'
+import { initXboxPad }    from '/xbox-pad.js'
 import { getPlayer, setPlayer } from '/player-store.js'
 import { createAudio }          from '/audio/engine.js'
 import { profileFor }           from '/audio/profiles.js'
@@ -118,7 +119,10 @@ async function boot(sid) {
   })
 
   // 7. Init gamepad and wire inputs to WS (C9.3)
-  const gp = initGamepad((input) => ws.send(input))
+  // Totem Windows: controle de Xbox completo no lugar do de 8 botões.
+  const xbox = session.controller === 'xbox'
+  if (xbox) document.getElementById('gamepad').hidden = true
+  const gp = xbox ? initXboxPad((input) => ws.send(input)) : initGamepad((input) => ws.send(input))
 
 
   function destroyAll() {

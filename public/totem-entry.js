@@ -242,6 +242,10 @@ async function resolveAndRedirect() {
         showError(CLOSED_MSG)
         return
       }
+      if (res.status === 423 && data.error === 'O jogo está offline') {
+        showError('O jogo deste ponto está desligado no momento. Tente de novo daqui a pouco.', 'Jogo offline')
+        return
+      }
       if (res.status === 423) {
         showError('O operador pausou este totem por alguns minutos. Tente de novo daqui a pouco.', 'Totem em pausa')
         return

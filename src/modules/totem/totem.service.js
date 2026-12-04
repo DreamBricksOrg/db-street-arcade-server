@@ -4,7 +4,8 @@
 //
 // A totem is configuration only: which game it runs (embeddable as an
 // iframe), slots, play time, queue cap, and — optionally — the UDP address
-// of a physical cabinet. At least one of `game` or `ip` must be set.
+// of a physical cabinet. At least one of `game` or `ip` must be set — or it is
+// a Windows totem (`agent`): the game runs on a PC and an agent feeds it virtual Xbox pads.
 
 import { TotemRepository } from './totem.repository.js'
 import { isKnownGame, gameConfigSchema, validateGameConfig } from '../../lib/games.js'
@@ -68,7 +69,8 @@ function validate(fields, { creating }) {
 
   if (fields.maxPlayers !== undefined && fields.maxPlayers !== null) {
     const mp = Number(fields.maxPlayers)
-    if (mp < 1 || mp > 8) return { ok: false, error: 'maxPlayers must be 1–8' }
+    const max = (creating ? fields.agent : fields.currentAgent) ? 4 : 8   // XInput: no máximo 4 controles
+    if (mp < 1 || mp > max) return { ok: false, error: `maxPlayers must be 1–${max}` }
     patch.maxPlayers = mp
   }
   if (fields.sessionDurationMs !== undefined && fields.sessionDurationMs !== null) {
@@ -102,9 +104,12 @@ export class TotemService {
   async createTotem(fields) {
     const v = validate(fields ?? {}, { creating: true })
     if (!v.ok) return v
-    if (!v.patch.ip && !v.patch.game) return { ok: false, error: 'Set a game (embed) and/or an ip + udpPort (physical totem)' }
+    // Totem Windows: o jogo roda no PC (agente); não tem jogo embutido nem UDP.
+    const agent = Boolean(fields.agent)
+    if (agent) Object.assign(v.patch, { ip: null, udpPort: null, game: null, gameConfig: null })
+    else if (!v.patch.ip && !v.patch.game) return { ok: false, error: 'Set a game (embed) and/or an ip + udpPort (physical totem)' }
 
-    const totem = await this.repo.create({ ...v.patch, gameKey: newTotemKey() })
+    const totem = await this.repo.create({ ...v.patch, agent, gameKey: newTotemKey() })
     log.info({ totemId: totem._id, name: totem.name, game: totem.game }, 'Totem created')
     return { ok: true, totem }
   }
@@ -127,10 +132,10 @@ export class TotemService {
     const exists = await this.repo.findById(id)
     if (!exists) return { ok: false, error: 'Totem not found' }
 
-    const v = validate({ ...(fields ?? {}), currentGame: exists.game }, { creating: false })
+    const v = validate({ ...(fields ?? {}), currentGame: exists.game, currentAgent: Boolean(exists.agent) }, { creating: false })
     if (!v.ok) return v
     const next = { ...exists, ...v.patch }
-    if (!next.ip && !next.game) return { ok: false, error: 'Set a game (embed) and/or an ip + udpPort (physical totem)' }
+    if (!next.ip && !next.game && !next.agent) return { ok: false, error: 'Set a game (embed) and/or an ip + udpPort (physical totem)' }
 
     await this.repo.update(id, v.patch)
     log.info({ totemId: id }, 'Totem updated')

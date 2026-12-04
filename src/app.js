@@ -16,6 +16,7 @@ import gameRoutes      from './modules/game/game.routes.js'
 import sessionRoutes   from './modules/session/session.routes.js'
 import totemRoutes     from './modules/totem/totem.routes.js'
 import embedRoutes     from './modules/embed/embed.routes.js'
+import agentRoutes     from './modules/agent/agent.routes.js'
 import operatorRoutes  from './modules/operator/operator.routes.js'
 import settingsRoutes  from './modules/settings/settings.routes.js'
 import usersRoutes     from './modules/users/users.routes.js'
@@ -144,6 +145,7 @@ export async function buildApp() {
   await app.register(totemRoutes)
   await app.register(operatorRoutes)
   await app.register(embedRoutes)
+  await app.register(agentRoutes)
 
   // Start UDP dispatcher after all plugins are ready.
   // onReady fires after app.listen() completes — all decorators are available.

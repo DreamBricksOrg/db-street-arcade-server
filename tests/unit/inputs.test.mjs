@@ -29,3 +29,23 @@ test('token bucket: rajada até o limite, depois só a taxa sustentada', () => {
   t += 10_000
   assert.equal(Array.from({ length: 6 }, () => take()).filter(Boolean).length, 5, 'não acumula além do burst')
 })
+
+test('controle de Xbox: botões e analógicos só com extended (sessão de agente)', () => {
+  const x = { extended: true }
+  assert.equal(classifyMessage('{"action":"btn_LB","state":"pressed"}').reason, 'unknown action')
+  assert.deepEqual(classifyMessage('{"action":"btn_LB","state":"pressed"}', x), { kind: 'input', action: 'btn_LB', state: 'pressed' })
+  assert.equal(classifyMessage('{"action":"btn_start","state":"released"}', x).kind, 'input')
+  assert.equal(classifyMessage('{"action":"stick_L","x":0.5,"y":-0.5}').reason, 'unknown action')
+  assert.deepEqual(classifyMessage('{"action":"stick_L","x":0.5,"y":-0.5}', x), { kind: 'analog', action: 'stick_L', x: 0.5, y: -0.5 })
+  assert.deepEqual(classifyMessage('{"action":"trig_R","value":1}', x), { kind: 'analog', action: 'trig_R', v: 1 })
+})
+
+test('analógicos: faixa, tipo e arredondamento a 2 casas', () => {
+  const x = { extended: true }
+  assert.deepEqual(classifyMessage('{"action":"stick_R","x":0.12345,"y":-0.98765}', x), { kind: 'analog', action: 'stick_R', x: 0.12, y: -0.99 })
+  for (const bad of [
+    '{"action":"stick_L","x":1.01,"y":0}', '{"action":"stick_L","x":0}', '{"action":"stick_L","x":"0","y":0}',
+    '{"action":"stick_L","x":null,"y":0}', '{"action":"trig_L","value":-0.1}', '{"action":"trig_L","value":2}', '{"action":"trig_L"}',
+  ]) assert.equal(classifyMessage(bad, x).kind, 'invalid', bad)
+  assert.equal(classifyMessage('{"action":"stick_L","x":1e999,"y":0}', x).kind, 'invalid', 'Infinity vira null no JSON')
+})

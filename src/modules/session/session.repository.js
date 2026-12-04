@@ -31,7 +31,7 @@ export class SessionRepository {
    * @param {{ totemId: string, instanceId?: string, playerId: string, totems: Array<{id, ip, udpPort}>,
    *           metadata?: object|null, reserveMs: number, playMs: number }} data
    */
-  async create({ totemId, instanceId, playerId, totems, metadata = null, reserveMs, playMs, queuedAt = null, site = null, nickname = null }) {
+  async create({ totemId, instanceId, playerId, totems, metadata = null, reserveMs, playMs, queuedAt = null, site = null, nickname = null, transport = null }) {
     const now = new Date()
     const session = {
       _id:            uuidv4(),
@@ -39,6 +39,7 @@ export class SessionRepository {
       instanceId:     normalizeInstance(instanceId),
       playerId,
       nickname,                     // anonymous animal name ("Capivara Veloz")
+      transport,                    // 'agent' = totem Windows (controle de Xbox); null = UDP/iframe
       status:         'reserved',
       totems,
       metadata,

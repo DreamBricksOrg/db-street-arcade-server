@@ -1,6 +1,7 @@
 // src/modules/game/game.output.js
 // The ONE place that delivers a packet to the game a session belongs to:
 //   instance 'default' → UDP datagram to the physical totem (session.totems)
+//   session.transport 'agent' → SSE of the Windows agent (totem key, instance 'default')
 //   any other instance → SSE stream of that iframe (InstanceHub)
 // Callers: GameHandler (player_join), TotemQueueService (player_leave),
 // UdpDispatcher (inputs).
@@ -31,7 +32,8 @@ export class GameOutput {
    * @param {object} packet  compact game packet ({ sid, pid, a, s, ts } or { type, sid, pid, tid })
    */
   async send(session, packet) {
-    if (!isDefaultInstance(session.instanceId)) {
+    // iframe (SSE da instância) e agente Windows (SSE do totem) usam o mesmo canal inst:out:*
+    if (session.transport === 'agent' || !isDefaultInstance(session.instanceId)) {
       if (this._publish) {
         await this._publish(`inst:out:${instanceKey(session.totemId, session.instanceId)}`, JSON.stringify(packet))
       } else {

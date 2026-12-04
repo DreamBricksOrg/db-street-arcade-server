@@ -63,6 +63,8 @@ export class GameHandler {
     this.connections.set(socket, {
       sessionId, playerId, alive: true,
       take: createTokenBucket(),           // 30 inputs/s sustained, bursts of 40
+      takeAnalog: createTokenBucket({ ratePerSec: 60, burst: 90 }),   // sticks e gatilhos
+      extended: session.transport === 'agent',                        // controle de Xbox completo
       rejects: 0, rejectsSince: Date.now(),
     })
     log.info({ sessionId, playerId, total: this.connections.size }, 'Player connected')
@@ -97,15 +99,16 @@ export class GameHandler {
     if (!meta) return
     const { sessionId, playerId } = meta
 
-    const msg = classifyMessage(raw)
+    const msg = classifyMessage(raw, { extended: meta.extended })
     if (msg.kind === 'ping') {
       try { socket.send('{"type":"pong"}') } catch { /* closing */ }
       return
     }
     if (msg.kind === 'invalid') return this._reject(socket, meta, msg.reason)
-    if (!meta.take()) return this._reject(socket, meta, 'rate limit')
+    if (!(msg.kind === 'analog' ? meta.takeAnalog() : meta.take())) return this._reject(socket, meta, 'rate limit')
 
-    await this._publish(Channels.gameInput(sessionId), 'input', sessionId, playerId, { action: msg.action, state: msg.state })
+    const { kind: _kind, ...data } = msg
+    await this._publish(Channels.gameInput(sessionId), 'input', sessionId, playerId, data)
   }
 
   async onClose(socket) {

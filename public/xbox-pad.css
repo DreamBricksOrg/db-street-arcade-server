@@ -1,0 +1,38 @@
+/* Controle de Xbox (public/xbox-pad.js). Só aparece em totens Windows; paisagem. */
+#xbox-pad {
+  flex: 1; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none;
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+}
+#xbox-pad[hidden] { display: none; }
+.xp-rotate { display: none; }
+.xp-col { display: flex; flex-direction: column; justify-content: space-between; align-items: center; min-height: 0; }
+.xp-right { align-items: center; }
+.xp-row { display: flex; gap: 8px; width: 100%; justify-content: center; }
+.xp-center { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding-bottom: 8px; }
+
+.xp-btn {
+  appearance: none; border: 0; font: 700 14px var(--font-mono, monospace); color: var(--text-primary);
+  background: var(--dpad, #cbd5e1); border-radius: 12px; min-width: 56px; min-height: 40px;
+  box-shadow: 0 4px 0 oklch(0.16 0.028 230 / 0.15); touch-action: none;
+}
+.xp-btn.pressed { transform: translateY(3px); box-shadow: 0 1px 0 oklch(0.16 0.028 230 / 0.15); filter: brightness(1.2); }
+.xp-btn.sm { min-width: 64px; min-height: 36px; font-size: 12px; }
+
+.xp-stick { position: relative; width: min(30vh, 120px); aspect-ratio: 1; border-radius: 50%; background: var(--dpad, #cbd5e1); touch-action: none; }
+.xp-stick i { position: absolute; inset: 28%; border-radius: 50%; background: var(--surface-brand-strong, #1d4ed8); transition: transform 0.04s; }
+
+.xp-dpad { display: grid; grid-template: ". u ." "l . r" ". d ." / 1fr 1fr 1fr; gap: 2px; width: min(28vh, 108px); aspect-ratio: 1; }
+.xp-dpad .xp-btn { min-width: 0; min-height: 0; padding: 0; border-radius: 8px; }
+.xp-dpad .u { grid-area: u; } .xp-dpad .l { grid-area: l; } .xp-dpad .r { grid-area: r; } .xp-dpad .d { grid-area: d; }
+
+.xp-face { display: grid; grid-template: ". y ." "x . b" ". a ." / 1fr 1fr 1fr; gap: 2px; width: min(28vh, 108px); aspect-ratio: 1; }
+.xp-face .xp-btn { min-width: 0; min-height: 0; padding: 0; border-radius: 50%; font-size: 18px; color: #fff; }
+.xp-face .y { grid-area: y; background: #ffb900; color: var(--db-slate-900, #0f172a); } .xp-face .x { grid-area: x; background: #0078d4; }
+.xp-face .b { grid-area: b; background: #e23c28; } .xp-face .a { grid-area: a; background: #107c10; }
+
+/* Em pé não dá para jogar: pede para girar. */
+@media (orientation: portrait) {
+  #xbox-pad:not([hidden]) { display: flex; align-items: center; justify-content: center; }
+  #xbox-pad > :not(.xp-rotate) { display: none; }
+  .xp-rotate { display: block; font: 600 20px/1.3 var(--font-sans, system-ui); text-align: center; padding: 24px; }
+}

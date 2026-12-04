@@ -39,6 +39,7 @@ const totemBodyProps = {
   maxPlayers:        { type: 'number' },
   sessionDurationMs: { type: 'number' },
   maxQueueSize:      { type: 'number', nullable: true },
+  agent:             { type: 'boolean' },   // só na criação: totem Windows
 }
 
 const totemResponseProps = {
@@ -52,6 +53,9 @@ const totemResponseProps = {
   sessionDurationMs: { type: 'number', nullable: true },
   maxQueueSize:      { type: 'number', nullable: true },
   gameKey:           { type: 'string', nullable: true },
+  agent:             { type: 'object', nullable: true, additionalProperties: true },
+  controller:        { type: 'string' },
+  agentOnline:       { type: 'boolean' },
   paused:            { type: 'boolean' },
   pausedAt:          { type: 'string', nullable: true },
   pausedBy:          { type: 'string', nullable: true },
@@ -101,6 +105,7 @@ async function totemRoutes(fastify) {
   const sweepTimer = setInterval(async () => {
     try {
       await queue.sweep()
+      await queue.sweepAgents()
       for (const inst of await instances.sweep()) {
         await queue.dropInstance(inst.totemId, inst.id)
       }
@@ -182,6 +187,7 @@ async function totemRoutes(fastify) {
     for (const t of totems) {
       const list = await instances.list(t._id)
       t.instances = { open: list.length, online: list.filter(i => i.online).length }
+      if (t.agent) t.agentOnline = await fastify.agentOnline(t._id)
     }
     return totems
   })
@@ -227,6 +233,7 @@ async function totemRoutes(fastify) {
       fastify.instanceHub.closeInstance(id, inst.id)
       await instances.remove(id, inst.id)
     }
+    fastify.instanceHub.closeInstance(id, 'default')
     await queue.endAllForTotem(id, 'manual')
     await queue.clearQueue(id)
     const result = await service.deleteTotem(id)
@@ -719,6 +726,7 @@ async function totemRoutes(fastify) {
   }, async (request, reply) => {
     const result = await service.rotateGameKey(request.params.id)
     if (!result.ok) return reply.status(404).send({ error: result.error })
+    fastify.instanceHub.closeInstance(request.params.id, 'default')   // agente com a chave velha cai na hora
     fastify.opsNotify?.()
     return { gameKey: result.gameKey }
   })

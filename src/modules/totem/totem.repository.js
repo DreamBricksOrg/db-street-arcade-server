@@ -20,6 +20,8 @@ const log = createLogger('totem.repository')
  *   sessionDurationMs: number,      // session TTL in ms (default: 30 min)
  *   maxQueueSize:      number|null, // cap on waiting-list length (default: null = unlimited)
  *   gameKey:           string|null, // game → backend auth (X-Totem-Key); null on legacy totems
+ *   agent:             object|null, // totem Windows (agent/): { version, lastSeenAt }
+ *   controller:        'arcade'|'xbox', // layout do gamepad no celular
  *   createdAt:         Date,
  *   updatedAt:         Date,
  * }
@@ -36,7 +38,7 @@ export class TotemRepository {
    * @param {{ name: string, ip: string, udpPort: number, maxPlayers?: number, sessionDurationMs?: number, maxQueueSize?: number }} data
    * @returns {Promise<object>}
    */
-  async create({ name, ip, udpPort, game, gameConfig, maxPlayers, sessionDurationMs, maxQueueSize, gameKey }) {
+  async create({ name, ip, udpPort, game, gameConfig, maxPlayers, sessionDurationMs, maxQueueSize, gameKey, agent = false }) {
     const now   = new Date()
     const totem = {
       _id:               uuidv4(),
@@ -49,6 +51,9 @@ export class TotemRepository {
       sessionDurationMs: sessionDurationMs ?? 30 * 60 * 1000, // 30 min default
       maxQueueSize:      maxQueueSize      ?? null,           // null = unlimited
       gameKey:           gameKey           ?? null,
+      // Totem Windows: { version, lastSeenAt } preenchido pelo agente; controle de Xbox no celular
+      agent:             agent ? { version: null, lastSeenAt: null } : null,
+      controller:        agent ? 'xbox' : 'arcade',
       createdAt:         now,
       updatedAt:         now,
     }

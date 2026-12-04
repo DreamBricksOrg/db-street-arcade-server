@@ -9,6 +9,8 @@ Cada jogo é uma aplicação isolada que segue o padrão de integração descrit
 | 🐍 Snake | [`snake/`](snake/) | 9000 | 9001 | Cobras multiplayer; morrer = sessão encerra e a fila anda |
 | 🚀 Nave | [`nave/`](nave/) | — | — | Só iframe (`/embed`): nave que quebra blocos e inimigos, igual à TV do site; sem ponte UDP. `?kbd=1` testa com o teclado |
 | 🧱 Brick Rush | [`brick-rush/`](brick-rush/) | 9100 | 9101 | Platformer estilo Transformice; partidas de N rounds em mapas WFC |
+| 🟦 Tetris | [`tetris/`](tetris/) | 9200 | 9201 | Um tabuleiro por celular; limpar 2+ linhas manda lixo aos outros. Também roda no `/embed` |
+| 🏓 Breakout | [`breakout/`](breakout/) | 9300 | 9301 | Cooperativo: todos quebram os mesmos tijolos, cada um com raquete e vidas. Também roda no `/embed` |
 
 ## Convenções (todo jogo segue)
 
@@ -35,6 +37,8 @@ entre si e do compose do dashboard na raiz do repo):
 ```bash
 cd games/snake && docker compose up -d --build
 cd games/brick-rush && docker compose up -d --build
+cd games/tetris && docker compose up -d --build
+cd games/breakout && docker compose up -d --build
 ```
 
 Cada compose publica a porta HTTP (TV) e a porta UDP (backend → jogo), e

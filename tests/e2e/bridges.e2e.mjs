@@ -63,7 +63,7 @@ async function freePort() {
   })
 }
 
-for (const game of ['snake', 'brick-rush']) {
+for (const game of ['snake', 'brick-rush', 'tetris', 'breakout']) {
   const httpPort = await freePort()
   const udpPort = await freePort()
   const bridge = spawn(process.execPath, [`games/${game}/server.js`], {

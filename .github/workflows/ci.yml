@@ -78,6 +78,8 @@ jobs:
         run: |
           docker build -f games/snake/Dockerfile -t street-arcade-snake:ci .
           docker build -f games/brick-rush/Dockerfile -t street-arcade-brick-rush:ci .
+          docker build -f games/tetris/Dockerfile -t street-arcade-tetris:ci .
+          docker build -f games/breakout/Dockerfile -t street-arcade-breakout:ci .
       - name: Production refuses to boot without OPERATOR_PASSWORD
         run: |
           set +e

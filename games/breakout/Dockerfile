@@ -10,6 +10,7 @@ COPY games/shared ./games/shared
 COPY games/breakout/server.js ./games/breakout/
 COPY games/breakout/public ./games/breakout/public
 COPY public/assets/brand ./public/assets/brand
+COPY public/embed-assets ./public/embed-assets
 
 WORKDIR /app/games/breakout
 ENV NODE_ENV=production

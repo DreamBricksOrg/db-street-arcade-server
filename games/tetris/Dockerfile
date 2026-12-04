@@ -10,6 +10,7 @@ COPY games/shared ./games/shared
 COPY games/tetris/server.js ./games/tetris/
 COPY games/tetris/public ./games/tetris/public
 COPY public/assets/brand ./public/assets/brand
+COPY public/embed-assets ./public/embed-assets
 
 WORKDIR /app/games/tetris
 ENV NODE_ENV=production

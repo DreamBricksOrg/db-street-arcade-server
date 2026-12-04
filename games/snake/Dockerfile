@@ -10,6 +10,7 @@ COPY games/shared ./games/shared
 COPY games/snake/server.js ./games/snake/
 COPY games/snake/public ./games/snake/public
 COPY public/assets/brand ./public/assets/brand
+COPY public/embed-assets ./public/embed-assets
 
 WORKDIR /app/games/snake
 ENV NODE_ENV=production

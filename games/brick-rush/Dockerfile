@@ -10,6 +10,7 @@ COPY games/shared ./games/shared
 COPY games/brick-rush/server.js ./games/brick-rush/
 COPY games/brick-rush/public ./games/brick-rush/public
 COPY public/assets/brand ./public/assets/brand
+COPY public/embed-assets ./public/embed-assets
 
 WORKDIR /app/games/brick-rush
 ENV NODE_ENV=production

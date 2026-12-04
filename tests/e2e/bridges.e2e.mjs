@@ -49,6 +49,7 @@ const backend = http.createServer((req, res) => {
   req.on('data', c => { body += c })
   req.on('end', () => {
     calls.push({ method: req.method, url: req.url, key: req.headers['x-totem-key'], body })
+    if (req.url.endsWith('/qr')) { res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(Buffer.from('89504e470d0a1a0a', 'hex')); return }
     res.writeHead(200, { 'Content-Type': 'application/json' })
     if (req.url.endsWith('/queue')) res.end(JSON.stringify({ sessions: [], queue: [{ id: 'p1' }], maxPlayers: 4 }))
     else res.end(JSON.stringify({ ok: true }))
@@ -141,6 +142,18 @@ for (const game of ['snake', 'brick-rush', 'tetris', 'breakout']) {
     assert.ok(c, 'cue repassado')
     assert.equal(c.key, TOTEM_KEY)
     assert.deepEqual(JSON.parse(c.body), { cue: 'eat', playerId: 'qp_test1' })
+  })
+
+  await scenario(`${game}: a tela mostra o QR do totem (cartão injetado e imagem do backend)`, async () => {
+    const page = (await rawGet(httpPort, '/')).body.toString()
+    assert.ok(page.includes('/embed-assets/overlay.js'), 'overlay injetado')
+    assert.equal((await rawGet(httpPort, '/embed-assets/overlay.js')).status, 200)
+    assert.equal((await rawGet(httpPort, '/embed-assets/overlay.css')).status, 200)
+    calls.length = 0
+    const qr = await rawGet(httpPort, '/qr')
+    assert.equal(qr.status, 200)
+    assert.equal(qr.type, 'image/png')
+    assert.ok(calls.some(c => c.url === `/api/totems/${TOTEM_ID}/qr`), 'QR pedido ao backend')
   })
 
   bridge.kill()

@@ -194,6 +194,19 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // QR permanente do totem, para o cartão sobre o jogo (a ponte não conhece o PUBLIC_URL: o backend gera a imagem).
+  if (req.method === 'GET' && req.url.split('?')[0] === '/qr') {
+    if (!BACKEND_URL || !currentTotemId) { res.writeHead(404); res.end(); return; }
+    fetch(`${BACKEND_URL}/api/totems/${currentTotemId}/qr`)
+      .then(async r => {
+        if (!r.ok) throw new Error(String(r.status));
+        res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
+        res.end(Buffer.from(await r.arrayBuffer()));
+      })
+      .catch(() => { res.writeHead(502); res.end(); });
+    return;
+  }
+
   // Static files: only inside public/ (+ the repo's brand fonts/marks).
   serveStatic(req, res, path.join(__dirname, 'public'));
 });

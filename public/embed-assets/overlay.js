@@ -10,16 +10,19 @@
 //   qrmin=true          start collapsed
 
 (() => {
+  // No /embed o QR é o da instância. Na ponte do totem físico (games/*/server.js) é o QR
+  // permanente do totem, servido pela própria ponte em 'qr' e sem links (a tela é uma TV).
   const m = location.pathname.match(/^\/embed\/([^/]+)\/([^/]+)\//)
-  if (!m) return
-  const [, totemId, instanceId] = m
+  const bridge = !m
+  const [, totemId, instanceId] = m ?? []
   const params = new URLSearchParams(location.search)
   if (params.get('showqr') === 'false') return
 
-  const entryUrl = `${location.origin}/play/totem?id=${encodeURIComponent(totemId)}&instance=${encodeURIComponent(instanceId)}`
-  const qrSrc    = `/api/totems/${encodeURIComponent(totemId)}/qr?instance=${encodeURIComponent(instanceId)}`
+  const entryUrl = bridge ? '' : `${location.origin}/play/totem?id=${encodeURIComponent(totemId)}&instance=${encodeURIComponent(instanceId)}`
+  const qrSrc    = bridge ? 'qr' : `/api/totems/${encodeURIComponent(totemId)}/qr?instance=${encodeURIComponent(instanceId)}`
+  const link     = (extra) => (bridge ? '' : ` href="${entryUrl}" target="_blank" rel="noopener" ${extra}`)
   const pos      = ['br', 'bl', 'tr', 'tl'].includes(params.get('qrpos')) ? params.get('qrpos') : 'br'
-  const isTouch  = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 820
+  const isTouch  = !bridge && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 820
 
   const ICON_MIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>'
   const ICON_QR  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>'
@@ -35,11 +38,11 @@
         <p class="dbx-title">${isTouch ? 'Jogue com o celular' : 'Jogue pelo celular'}</p>
         <button class="dbx-min" type="button" aria-label="Recolher QR Code">${ICON_MIN}</button>
       </div>
-      <a class="dbx-qr" href="${entryUrl}" target="_blank" rel="noopener" aria-label="Abrir o controle em uma nova aba">
+      <a class="dbx-qr"${link('aria-label="Abrir o controle em uma nova aba"')}>
         <img src="${qrSrc}" alt="QR Code para entrar no jogo" width="300" height="300" />
       </a>
       <p class="dbx-status" role="status" aria-live="polite"><span class="dbx-dot"></span><span class="dbx-status-text">Carregando…</span></p>
-      <a class="dbx-phone" href="${entryUrl}" target="_blank" rel="noopener">Jogar neste celular</a>
+      ${bridge ? '' : `<a class="dbx-phone" href="${entryUrl}" target="_blank" rel="noopener">Jogar neste celular</a>`}
     </div>
     <button class="dbx-pill" type="button" aria-label="Mostrar QR Code para jogar">${ICON_QR} Jogar pelo celular</button>
   `

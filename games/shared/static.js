@@ -9,13 +9,19 @@
 //   - /assets/fonts/* and /assets/brand/* fall back to the backend repo's
 //     public/assets, so self-hosted brand fonts and the marks load on the
 //     cabinet exactly as they do in the embedded iframe.
+//   - index.html gets the QR card (public/embed-assets/overlay.*) injected, like the
+//     backend does in /embed: the cabinet's screen shows the totem QR so people can join.
 
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const REPO_PUBLIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public')
-const SHARED_PREFIXES = ['/assets/fonts/', '/assets/brand/']
+const SHARED_PREFIXES = ['/assets/fonts/', '/assets/brand/', '/embed-assets/']
+
+const OVERLAY_TAGS =
+  '<link rel="stylesheet" href="/embed-assets/overlay.css">\n' +
+  '<script src="/embed-assets/overlay.js" defer></script>\n'
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -61,6 +67,16 @@ export function serveStatic(req, res, publicDir) {
 
   const own = resolveInside(publicDir, wanted)
   if (!own) { res.writeHead(404); res.end('Not found'); return }
+
+  if (wanted === '/index.html') {
+    return fs.readFile(own, 'utf8', (err, html) => {
+      if (err) { res.writeHead(404); res.end('Not found'); return }
+      const page = html.includes('</body>') ? html.replace('</body>', `${OVERLAY_TAGS}</body>`) : html + OVERLAY_TAGS
+      res.writeHead(200, { 'Content-Type': TYPES['.html'] })
+      res.end(page)
+    })
+  }
+
 
   if (SHARED_PREFIXES.some(p => wanted.startsWith(p)) && !fs.existsSync(own)) {
     const shared = resolveInside(REPO_PUBLIC, wanted)

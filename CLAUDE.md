@@ -249,7 +249,7 @@ Sessões são criadas SOMENTE pelo fluxo de fila (`queue/join`) — não há rot
 | GET | `/api/stats` | 🔒 Histórico do evento inteiro + `byTotem` |
 | GET | `/api/totems/:id/sessions.csv` · `/api/sessions.csv` | 🔒 Planilha das sessões `?range=` |
 | GET | `/api/games/:game/config-schema` | 🔒 Formulário dos ajustes do jogo (`games/<jogo>/config.schema.json`) |
-| GET/PUT | `/api/totems/:id/pad-skin` | GET público (o celular lê ao abrir o controle) · PUT 🔒 `{ skin }` ou `{ skin: null }` = padrão. Visual do gamepad de 8 botões: posição/tamanho/cor/PNG por botão + fundo (data URLs, validado em `src/lib/padSkin.js`). Editor: botão "Controle" no card (`public/pad-editor.js`); pintura compartilhada em `public/pad-skin.js` |
+| GET/PUT | `/api/totems/:id/pad-skin` | GET público (o celular lê ao abrir o controle) · PUT 🔒 `{ skin }` ou `{ skin: null }` = padrão. Visual do gamepad de 8 botões ou do controle Xbox (totem Windows): posição/tamanho/cor/PNG por botão + fundo (data URLs, validado em `src/lib/padSkin.js`). Editor: botão "Controle" no card (`public/pad-editor.js`); pintura compartilhada em `public/pad-skin.js` |
 | GET | `/api/totems/:id/instances` | 🔒 `default` + iframes abertos, com nº de sessões e fila |
 | GET | `/api/games` | 🔒 Jogos incorporáveis (pastas de `games/`) |
 | GET | `/api/operator/events` | 🔒 SSE do painel: `state` (retrato), `totem` (só o que mudou), `totems_changed` |

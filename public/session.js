@@ -78,12 +78,14 @@ async function boot(sid) {
   if (session.nickname) $sidLabel.classList.add('is-nick')
 
   // 3b. Visual personalizado do controle (opcional; falha = visual padrão)
-  if (session.controller !== 'xbox' && session.totemId) {
+  let skin = null
+  if (session.totemId) {
     try {
       const r = await fetch(`/api/totems/${session.totemId}/pad-skin`)
-      if (r.ok) applySkin((await r.json()).skin)
+      if (r.ok) skin = (await r.json()).skin
     } catch { /* sem skin */ }
   }
+  if (session.controller !== 'xbox') applySkin(skin)
 
   // 4. Transition to play screen
   $loading.style.display = 'none'
@@ -132,6 +134,7 @@ async function boot(sid) {
   const xbox = session.controller === 'xbox'
   if (xbox) document.getElementById('gamepad').hidden = true
   const gp = xbox ? initXboxPad((input) => ws.send(input)) : initGamepad((input) => ws.send(input))
+  if (xbox) applySkin(skin, 'xbox')   // depois do init: é ele que cria os botões
 
 
   function destroyAll() {

@@ -3,7 +3,7 @@
 // A prévia usa pad-skin.js — o mesmo código que pinta o controle no celular.
 
 import { apiFetch, toast, confirmAction } from '/dashboard.js'
-import { PAD_BUTTONS, buttonConfig, paintButton, paintBackground, emptySkin } from '/pad-skin.js'
+import { PADS, buttonConfig, paintButton, paintBackground, emptySkin } from '/pad-skin.js'
 
 const $ = (id) => document.getElementById(id)
 const dialog = $('padDialog')
@@ -14,10 +14,12 @@ const form = {
   image: $('pad-image'), noImage: $('pad-image-clear'),
   bgColor: $('pad-bg-color'), bgNoColor: $('pad-bg-color-clear'),
   bgImage: $('pad-bg-image'), bgNoImage: $('pad-bg-image-clear'),
+  add: $('pad-add'), addSel: $('pad-add-sel'), remove: $('pad-remove'),
   save: $('pad-save'), reset: $('pad-reset'), error: $('pad-error'),
 }
 
 let totem = null
+let layout = 'arcade'   // 'xbox' nos totens Windows
 let skin = emptySkin()
 let selected = 'A'
 const els = new Map()   // key → botão da prévia
@@ -37,32 +39,91 @@ async function shrink(file, maxSide, maxLen) {
   throw new Error('Imagem pesada demais, use uma menor ou mais simples')
 }
 
-const cfgOf = (key) => buttonConfig(skin, key)
+const cfgOf = (key) => buttonConfig(skin, layout, key)
 const patch = (key, change) => { skin.buttons[key] = { ...cfgOf(key), ...change }; render() }
 
 function render() {
   paintBackground(stage, skin.bg)
-  for (const b of PAD_BUTTONS) {
+  for (const b of PADS[layout]) {
     const el = els.get(b.key)
     paintButton(el, cfgOf(b.key))
     el.classList.toggle('is-selected', b.key === selected)
   }
-  const c = cfgOf(selected)
-  form.name.textContent = PAD_BUTTONS.find((b) => b.key === selected).label
-  form.size.value = c.size
-  form.sizeOut.textContent = Math.round(c.size)
-  form.color.value = c.color ?? '#cccccc'
-  form.noImage.hidden = !c.image
+  // Painel do botão selecionado (some junto com o botão removido)
+  const c = selected && cfgOf(selected)
+  $('pad-btn-fields').disabled = !c
+  if (c) {
+    form.name.textContent = PADS[layout].find((b) => b.key === selected).label
+    form.size.value = c.size
+    form.sizeOut.textContent = Math.round(c.size)
+    form.color.value = c.color ?? '#cccccc'
+    form.noImage.hidden = !c.image
+  } else {
+    form.name.textContent = '—'
+  }
   form.bgColor.value = skin.bg.color ?? '#ffffff'
   form.bgNoImage.hidden = !skin.bg.image
+  // Botões removidos que podem voltar
+  const gone = PADS[layout].filter((b) => cfgOf(b.key).hidden)
+  form.addSel.replaceChildren(...gone.map((b) => new Option(b.label, b.key)))
+  form.addSel.disabled = form.add.disabled = gone.length === 0
+}
+
+// ── Guias de alinhamento (Shift ao arrastar) ─────────────────────────────────
+const SNAP_PX = 6
+const guides = []
+
+function clearGuides() { for (const g of guides.splice(0)) g.remove() }
+
+function drawGuide(axis, px) {
+  const g = document.createElement('div')
+  g.className = `pad-guide pad-guide--${axis === 'x' ? 'v' : 'h'}`
+  g.style[axis === 'x' ? 'left' : 'top'] = `${px}px`
+  stage.appendChild(g)
+  guides.push(g)
+}
+
+/** Encaixa o centro (cx, cy) em px nas bordas/centros dos outros botões e da tela. */
+function snap(key, cx, cy, W, H) {
+  const half = (c) => (c.size * Math.min(W, H)) / 200
+  const mine = half(cfgOf(key))
+  const tx = [0, W / 2, W], ty = [0, H / 2, H]
+  for (const b of PADS[layout]) {
+    const c = cfgOf(b.key)
+    if (b.key === key || c.hidden) continue
+    const ox = (c.x / 100) * W, oy = (c.y / 100) * H, h = half(c)
+    tx.push(ox - h, ox, ox + h)
+    ty.push(oy - h, oy, oy + h)
+  }
+  const fit = (center, targets) => {
+    let best = null
+    for (const off of [-mine, 0, mine]) {      // borda 1, centro, borda 2 do botão que se move
+      for (const t of targets) {
+        const d = t - (center + off)
+        if (Math.abs(d) <= SNAP_PX && (best === null || Math.abs(d) < Math.abs(best))) best = d
+      }
+    }
+    return best === null ? center : center + best
+  }
+  const nx = fit(cx, tx), ny = fit(cy, ty)
+  clearGuides()
+  const lines = (center, targets, axis) => {
+    for (const off of [-mine, 0, mine]) {
+      for (const t of targets) if (Math.abs(t - (center + off)) < 0.5) drawGuide(axis, t)
+    }
+  }
+  lines(nx, tx, 'x')
+  lines(ny, ty, 'y')
+  return { cx: nx, cy: ny }
 }
 
 function buildStage() {
   stage.replaceChildren()
-  for (const b of PAD_BUTTONS) {
+  for (const b of PADS[layout]) {
     const el = document.createElement('button')
     el.type = 'button'
     el.className = 'pad-prev-btn'
+    if (b.round) el.classList.add('is-round')
     el.textContent = b.label
     el.setAttribute('aria-label', `Botão ${b.label} — arraste ou use as setas`)
     el.addEventListener('pointerdown', (e) => {
@@ -73,9 +134,16 @@ function buildStage() {
     el.addEventListener('pointermove', (e) => {
       if (!el.hasPointerCapture(e.pointerId)) return
       const r = stage.getBoundingClientRect()
-      const pct = (v, size) => Math.min(100, Math.max(0, Math.round(((v / size) * 100) * 10) / 10))
-      patch(b.key, { x: pct(e.clientX - r.left, r.width), y: pct(e.clientY - r.top, r.height) })
+      let cx = Math.min(r.width, Math.max(0, e.clientX - r.left))
+      let cy = Math.min(r.height, Math.max(0, e.clientY - r.top))
+      if (e.shiftKey) ({ cx, cy } = snap(b.key, cx, cy, r.width, r.height))
+      else clearGuides()
+      const pct = (v, size) => Math.round((v / size) * 1000) / 10
+      patch(b.key, { x: pct(cx, r.width), y: pct(cy, r.height) })
     })
+    const endDrag = () => clearGuides()
+    el.addEventListener('pointerup', endDrag)
+    el.addEventListener('pointercancel', endDrag)
     el.addEventListener('keydown', (e) => {
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
       if (!d) return
@@ -101,6 +169,18 @@ async function pickImage(input, maxSide, maxLen, apply) {
   try { apply(await shrink(file, maxSide, maxLen)) } catch (err) { fail(err) }
 }
 
+form.remove.addEventListener('click', () => {
+  patch(selected, { hidden: true })
+  selected = PADS[layout].find((b) => !cfgOf(b.key).hidden)?.key ?? null
+  render()
+})
+form.add.addEventListener('click', () => {
+  const key = form.addSel.value
+  if (!key) return
+  patch(key, { hidden: false, x: 50, y: 50 })   // volta no meio da tela, onde é fácil de achar
+  selected = key
+  render()
+})
 form.size.addEventListener('input', () => patch(selected, { size: Number(form.size.value) }))
 form.color.addEventListener('input', () => patch(selected, { color: form.color.value }))
 form.noColor.addEventListener('click', () => patch(selected, { color: null }))
@@ -115,7 +195,7 @@ document.querySelectorAll('input[name="pad-aspect"]').forEach((r) =>
 
 form.save.addEventListener('click', async () => {
   form.error.hidden = true
-  const buttons = Object.fromEntries(PAD_BUTTONS.map((b) => [b.key, cfgOf(b.key)]))
+  const buttons = Object.fromEntries(PADS[layout].map((b) => [b.key, cfgOf(b.key)]))
   try {
     await apiFetch(`/api/totems/${totem._id}/pad-skin`, { method: 'PUT', body: JSON.stringify({ skin: { bg: skin.bg, buttons } }) })
     toast('Controle salvo', { message: 'Vale para quem abrir o controle a partir de agora.' })
@@ -134,6 +214,12 @@ form.reset.addEventListener('click', async () => {
 
 document.addEventListener('pad-editor', async (e) => {
   totem = e.detail
+  layout = totem.agent ? 'xbox' : 'arcade'
+  // O controle Xbox só funciona deitado: a prévia em pé não faz sentido.
+  $('pad-aspect-group').hidden = layout === 'xbox'
+  stage.style.aspectRatio = '2 / 1'
+  stage.style.width = '100%'
+  document.querySelector('input[name="pad-aspect"][value="2 / 1"]').checked = true
   $('pad-totem-name').textContent = totem.name
   form.error.hidden = true
   try {
@@ -142,7 +228,7 @@ document.addEventListener('pad-editor', async (e) => {
   } catch (err) {
     return toast('Não deu para carregar o controle', { tone: 'danger', message: err.message })
   }
-  selected = 'A'
+  selected = PADS[layout].find((b) => !cfgOf(b.key).hidden)?.key ?? null
   buildStage()
   render()
   dialog.showModal()

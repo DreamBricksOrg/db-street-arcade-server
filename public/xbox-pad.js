@@ -17,13 +17,16 @@ export function stickVector(dx, dy, radius, deadzone = DEADZONE) {
   return { x: Math.round(dx * k * 100) / 100, y: Math.round(dy * k * 100) / 100 }
 }
 
-const BTN = (action, label, cls = '') => `<button type="button" class="xp-btn ${cls}" data-btn="${action}" aria-label="${label}">${label}</button>`
+// skin = chave do visual personalizado (public/pad-skin.js)
+const SKIN = { btn_LB: 'LB', trig_L: 'LT', btn_RB: 'RB', trig_R: 'RT', btn_back: 'back', btn_start: 'start',
+  dpad_up: 'up', dpad_down: 'down', dpad_left: 'left', dpad_right: 'right', btn_A: 'A', btn_B: 'B', btn_X: 'X', btn_Y: 'Y' }
+const BTN = (action, label, cls = '') => `<button type="button" class="xp-btn ${cls}" data-btn="${action}" data-skin="${SKIN[action]}" aria-label="${label}">${label}</button>`
 
 const HTML = `
   <p class="xp-rotate">Gire o celular para jogar</p>
   <div class="xp-col xp-left">
     <div class="xp-row">${BTN('btn_LB', 'LB')}${BTN('trig_L', 'LT')}</div>
-    <div class="xp-stick" data-stick="stick_L" aria-label="Analógico esquerdo"><i></i></div>
+    <div class="xp-stick" data-stick="stick_L" data-skin="stickL" aria-label="Analógico esquerdo"><i></i></div>
     <div class="xp-dpad">
       ${BTN('dpad_up', '▲', 'u')}${BTN('dpad_left', '◀', 'l')}${BTN('dpad_right', '▶', 'r')}${BTN('dpad_down', '▼', 'd')}
     </div>
@@ -32,7 +35,7 @@ const HTML = `
   <div class="xp-col xp-right">
     <div class="xp-row">${BTN('trig_R', 'RT')}${BTN('btn_RB', 'RB')}</div>
     <div class="xp-face">${BTN('btn_Y', 'Y', 'y')}${BTN('btn_X', 'X', 'x')}${BTN('btn_B', 'B', 'b')}${BTN('btn_A', 'A', 'a')}</div>
-    <div class="xp-stick" data-stick="stick_R" aria-label="Analógico direito"><i></i></div>
+    <div class="xp-stick" data-stick="stick_R" data-skin="stickR" aria-label="Analógico direito"><i></i></div>
   </div>`
 
 export function initXboxPad(onInput, root = document.getElementById('xbox-pad')) {

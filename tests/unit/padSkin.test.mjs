@@ -26,6 +26,17 @@ test('recusa SVG, URL externa e imagem grande demais', () => {
 
 test('descarta campos extras', () => {
   const r = sanitizePadSkin({ buttons: { A: { ...btn, evil: '<script>' } }, other: 1 })
-  assert.deepEqual(Object.keys(r.skin.buttons.A).sort(), ['color', 'image', 'size', 'x', 'y'])
+  assert.deepEqual(Object.keys(r.skin.buttons.A).sort(), ['color', 'hidden', 'image', 'size', 'x', 'y'])
   assert.equal(r.skin.other, undefined)
+})
+
+test('aceita as peças do controle Xbox', () => {
+  const buttons = Object.fromEntries(['LB', 'LT', 'RB', 'RT', 'back', 'start', 'stickL', 'stickR'].map((k) => [k, btn]))
+  assert.equal(sanitizePadSkin({ buttons }).ok, true)
+})
+
+test('guarda botão removido (hidden) e ignora valores que não são true', () => {
+  const r = sanitizePadSkin({ buttons: { A: { ...btn, hidden: true }, B: { ...btn, hidden: 'sim' } } })
+  assert.equal(r.skin.buttons.A.hidden, true)
+  assert.equal(r.skin.buttons.B.hidden, false)
 })

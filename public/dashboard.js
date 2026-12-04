@@ -288,7 +288,7 @@ function buildTotemCard(totem) {
       <div class="totem__primary">
         ${web ? `<button class="db-btn db-btn--secondary db-btn--sm" type="button" data-action="embed">${icon('code')}Incorporar</button>` : ''}
         <button class="db-btn db-btn--secondary db-btn--sm" type="button" data-action="queue">${icon('list')}Fila</button>
-        ${windows ? '' : `<button class="db-btn db-btn--secondary db-btn--sm" type="button" data-action="pad">${icon('edit')}Controle</button>`}
+        <button class="db-btn db-btn--secondary db-btn--sm" type="button" data-action="pad">${icon('edit')}Controle</button>
       </div>
       <div class="totem__tools">
         <button class="db-icon-btn" type="button" data-action="stats" data-tip="Histórico" aria-label="Histórico de ${name}"><svg><use href="#i-chart"/></svg></button>

@@ -30,6 +30,13 @@
 .xp-face .y { grid-area: y; background: #ffb900; color: var(--db-slate-900, #0f172a); } .xp-face .x { grid-area: x; background: #0078d4; }
 .xp-face .b { grid-area: b; background: #e23c28; } .xp-face .a { grid-area: a; background: #107c10; }
 
+/* Visual personalizado (pad-skin.js): cada peça é posicionada à mão */
+.skin-xbox #xbox-pad { position: relative; display: block; container-type: size; padding: 0; }
+.skin-xbox .xp-col, .skin-xbox .xp-row, .skin-xbox .xp-center, .skin-xbox .xp-dpad, .skin-xbox .xp-face { display: contents; }
+.skin-xbox .xp-btn { min-width: 0; min-height: 0; padding: 0; }
+.skin-xbox .xp-stick { aspect-ratio: auto; }
+.skin-xbox .pressed { filter: brightness(1.35); }
+
 /* Em pé não dá para jogar: pede para girar. */
 @media (orientation: portrait) {
   #xbox-pad:not([hidden]) { display: flex; align-items: center; justify-content: center; }

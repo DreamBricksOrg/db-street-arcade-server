@@ -248,6 +248,10 @@ img { display: block; max-width: 100%; }
 }
 .pad-prev-btn.is-selected { outline: 3px solid var(--border-brand); outline-offset: 2px; z-index: 1; }
 .pad-prev-btn.has-img { border: 0; font-size: 0; }
+.pad-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.pad-guide { position: absolute; background: #f0f; pointer-events: none; z-index: 2; }
+.pad-guide--v { top: 0; bottom: 0; width: 1px; }
+.pad-guide--h { left: 0; right: 0; height: 1px; }
 .pad-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .pad-editor__panel hr { border: 0; border-top: 1px solid var(--border-subtle); margin: var(--space-3) 0; }
 @media (max-width: 700px) { .pad-editor { grid-template-columns: 1fr; } }

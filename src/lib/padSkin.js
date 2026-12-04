@@ -1,10 +1,11 @@
-// Visual do controle (gamepad de 8 botões) por totem: posição, tamanho, cor e PNG de
+// Visual do controle (gamepad de 8 botões ou controle Xbox) por totem: posição, tamanho, cor e PNG de
 // cada botão + fundo. Imagens ficam no próprio documento do totem como data URL
 // (sem pasta de upload para manter no Docker); o painel reduz a imagem antes de enviar.
 // shortcut: imagens em base64 no Mongo, limite pequeno por imagem — se virar um
 // problema de tamanho, mover para armazenamento de arquivos.
 
-export const PAD_BUTTONS = ['up', 'down', 'left', 'right', 'A', 'B', 'X', 'Y']
+// arcade (8 botões) + Xbox (totem Windows)
+export const PAD_BUTTONS = ['up', 'down', 'left', 'right', 'A', 'B', 'X', 'Y', 'LB', 'LT', 'RB', 'RT', 'back', 'start', 'stickL', 'stickR']
 
 const MAX_BUTTON_IMAGE = 300_000   // caracteres do data URL
 const MAX_BG_IMAGE     = 900_000
@@ -49,7 +50,7 @@ export function sanitizePadSkin(input) {
     if (!inRange(b.size, 6, 60)) return { ok: false, error: `Botão ${key}: tamanho deve ficar entre 6 e 60` }
     const c = color(b.color, `Botão ${key}`); if (c.error) return { ok: false, error: c.error }
     const i = image(b.image, `Botão ${key}`, MAX_BUTTON_IMAGE); if (i.error) return { ok: false, error: i.error }
-    skin.buttons[key] = { x: b.x, y: b.y, size: b.size, color: c.value, image: i.value }
+    skin.buttons[key] = { x: b.x, y: b.y, size: b.size, color: c.value, image: i.value, hidden: b.hidden === true }
   }
   return { ok: true, skin }
 }

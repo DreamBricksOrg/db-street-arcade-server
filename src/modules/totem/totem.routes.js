@@ -727,7 +727,7 @@ async function totemRoutes(fastify) {
   })
 
   fastify.put('/api/totems/:id/pad-skin', {
-    bodyLimit: 4 * 1024 * 1024,   // até 8 PNGs de botão + fundo em base64
+    bodyLimit: 8 * 1024 * 1024,   // até 16 PNGs (controle Xbox) + fundo em base64
     config: { ...OPERATOR, audit: 'totem.pad-skin' },
     schema: {
       tags: ['Totems'], summary: 'Set (or reset with skin: null) the phone gamepad look', params: totemIdParam,

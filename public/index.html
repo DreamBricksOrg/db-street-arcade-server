@@ -478,15 +478,25 @@
         <div class="pad-editor">
           <div class="pad-editor__stage">
             <div class="pad-stage" id="pad-stage" style="aspect-ratio: 2 / 1"></div>
-            <div class="db-seg" role="radiogroup" aria-label="Orientação da prévia">
+            <div class="db-seg" id="pad-aspect-group" role="radiogroup" aria-label="Orientação da prévia">
               <label><input type="radio" name="pad-aspect" value="2 / 1" checked /><span>Celular deitado</span></label>
               <label><input type="radio" name="pad-aspect" value="9 / 16" /><span>Celular em pé</span></label>
             </div>
-            <span class="db-hint">Arraste os botões (ou use as setas do teclado). O tamanho é relativo ao menor lado da tela.</span>
+            <span class="db-hint">Arraste os botões (ou use as setas do teclado). Segure <kbd>Shift</kbd> ao arrastar para alinhar com os outros botões e com as bordas e o centro da tela.</span>
           </div>
           <div class="pad-editor__panel">
             <div class="db-field">
+              <span class="db-label">Botões</span>
+              <div class="pad-row">
+                <select class="db-input" id="pad-add-sel" aria-label="Botão removido para adicionar"></select>
+                <button class="db-btn db-btn--secondary db-btn--sm" type="button" id="pad-add">Adicionar</button>
+              </div>
+            </div>
+            <hr />
+            <fieldset class="pad-fields" id="pad-btn-fields">
+            <div class="db-field">
               <span class="db-label">Botão <strong id="pad-btn-name"></strong></span>
+              <button class="db-btn db-btn--ghost db-btn--sm" type="button" id="pad-remove">Remover este botão</button>
               <label class="db-label" for="pad-size">Tamanho: <output id="pad-size-out"></output></label>
               <input id="pad-size" type="range" min="6" max="60" step="1" />
             </div>
@@ -504,6 +514,7 @@
                 <button class="db-btn db-btn--ghost db-btn--sm" type="button" id="pad-image-clear" hidden>Remover</button>
               </div>
             </div>
+            </fieldset>
             <hr />
             <div class="db-field">
               <label class="db-label" for="pad-bg-color">Fundo — cor</label>

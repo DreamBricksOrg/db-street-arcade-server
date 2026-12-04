@@ -274,6 +274,17 @@ Todas as rotas de fila (`queue/*`, `end-session`, `qr`) aceitam `?instance=<id>`
 
 Query do iframe: `showqr=false`, `qrpos=br|bl|tr|tl`, `qrmin=true`.
 
+### Totem Windows (agente) `agent/`
+
+Totem criado no painel com `agent: true` (jogo "Windows"): o jogo roda num PC e o agente (`agent/`, C# .NET 8, ViGEmBus) cria controles Xbox virtuais. `controller: 'xbox'`, `maxPlayers` 1–4, sessões com `transport: 'agent'`. Credencial = `gameKey` (`X-Totem-Key`). Doc: `agent/README.md` e `docs/superpowers/specs/2026-12-04-agente-windows-controle-xbox-design.md`.
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| GET | `/api/agent/events` | 🔑 SSE do agente: `hello` + `player_join`/inputs/`player_leave` (instância `default`, via `inst:out:*`) |
+| POST | `/api/agent/hello` | 🔑 `{ version }` → config do totem |
+
+Online = Redis `agent:online:{totemId}` (TTL 45 s). Offline: `join` → `423 "O jogo está offline"`; após `AGENT_OFFLINE_MS` (60 s) as sessões acabam com `agent_offline`. Entrada só nessas sessões: `btn_LB|RB|L3|R3|start|back`, `stick_L|R {x,y}` (−1…1, y para baixo), `trig_L|R {value}` (0…1), 60/s por socket. Pacote ao agente: `{ sid,pid,a,s }` | `{ a,x,y }` | `{ a,v }`. Celular: `public/xbox-pad.js`.
+
 ### WebSocket
 
 | Rota | Params | Descrição |

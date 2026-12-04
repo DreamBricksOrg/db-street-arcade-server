@@ -182,3 +182,27 @@ test('API de operação exige login', async ({ request }) => {
   expect((await request.get('/api/totems')).status()).toBe(401)
   expect((await request.get('/api/totems', { headers: AUTH })).status()).toBe(200)
 })
+
+test('totem Windows: criado pelo painel, aparece offline, sem "Incorporar" e com a chave para o agente', async ({ page }) => {
+  await login(page)
+  await page.goto('/')
+  const name = uniq('UI Windows')
+
+  await page.getByRole('button', { name: 'Adicionar totem' }).first().click()
+  const form = page.getByRole('dialog', { name: 'Novo totem' })
+  await form.getByLabel('Nome do totem').fill(name)
+  await form.getByLabel('Jogo para incorporar').selectOption({ label: 'Windows (PC com o agente)' })
+  await form.getByRole('button', { name: 'Salvar totem' }).click()
+  await expect(page.locator('.db-toast')).toContainText('Totem criado')
+
+  const card = page.locator('article.totem', { hasText: name })
+  await expect(card).toBeVisible()
+  created.push(await card.getAttribute('data-id'))
+  await expect(card).toContainText('Windows')
+  await expect(card.locator('[data-status]')).toContainText('Agente offline')
+  await expect(card.getByRole('button', { name: 'Incorporar' })).toHaveCount(0)
+
+  await card.getByRole('button', { name: `Editar ${name}` }).click()
+  const edit = page.getByRole('dialog', { name: 'Editar totem' })
+  await expect(edit.locator('#tf-key')).toHaveText(/^[\w-]{24}$/)
+})

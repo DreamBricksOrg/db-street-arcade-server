@@ -87,6 +87,22 @@ jobs:
           docker run --rm -e NODE_ENV=production -e MONGO_URI=x -e REDIS_URL=x -e UDP_HOST=x -e UDP_PORT=1 street-arcade:ci
           test $? -ne 0
 
+  agent:
+    name: Agente Windows (.NET)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test agent/StreetArcade.Agent.Tests
+      - name: Publica o .exe portátil
+        run: dotnet publish agent/StreetArcade.Agent -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StreetArcadeAgent
+          path: dist/StreetArcadeAgent.exe
+
   deploy:
     name: Deploy (produção)
     runs-on: ubuntu-latest

@@ -153,8 +153,14 @@ for (const d of document.querySelectorAll('dialog.db-dialog')) {
 
 // ── Load & Render ──────────────────────────────────────────────────────────────
 
+const WINDOWS = '__windows'
+
 async function loadGames() {
   const games = await apiFetch('/api/games').catch(() => [])
+  const win = document.createElement('option')   // totem Windows: o jogo roda num PC com o agente
+  win.value = WINDOWS
+  win.textContent = 'Windows (PC com o agente)'
+  formGame.appendChild(win)
   for (const g of games ?? []) {
     const opt = document.createElement('option')
     opt.value = g
@@ -191,7 +197,7 @@ export async function loadTotems() {
 }
 
 function kindOf(t) {
-  return { physical: Boolean(t.ip), web: Boolean(t.game) }
+  return { physical: Boolean(t.ip) || Boolean(t.agent), windows: Boolean(t.agent), web: Boolean(t.game) }
 }
 
 function updateCounts() {
@@ -230,7 +236,7 @@ $('btn-clear-filter').addEventListener('click', () => {
 })
 
 function buildTotemCard(totem) {
-  const { physical, web } = kindOf(totem)
+  const { physical, windows, web } = kindOf(totem)
   const entryUrl = `${window.location.origin}/play/totem?id=${totem._id}`
   const shortId  = totem._id.slice(0, 8)
   const name     = escHtml(totem.name)
@@ -246,8 +252,9 @@ function buildTotemCard(totem) {
         <h3 class="totem__name">${name}</h3>
         <div class="totem__modes">
           <button class="id-chip" type="button" data-action="copy-id" data-tip="Copiar ID completo" aria-label="Copiar ID ${escHtml(totem._id)}">${shortId}</button>
-          ${physical ? `<span class="db-tag" title="Endereço UDP da máquina">${escHtml(totem.ip)}:${totem.udpPort}</span>` : ''}
-          ${physical && !totem.gameKey ? `<span class="db-badge db-badge--warning" data-tip="Qualquer um com o ID do totem pode encerrar partidas. Edite e gere a chave.">${icon('key')}Sem chave</span>` : ''}
+          ${totem.ip ? `<span class="db-tag" title="Endereço UDP da máquina">${escHtml(totem.ip)}:${totem.udpPort}</span>` : ''}
+          ${totem.ip && !totem.gameKey ? `<span class="db-badge db-badge--warning" data-tip="Qualquer um com o ID do totem pode encerrar partidas. Edite e gere a chave.">${icon('key')}Sem chave</span>` : ''}
+          ${windows ? `<span class="db-badge db-badge--brand">${icon('monitor')}Windows</span>` : ''}
           ${web ? `<span class="db-badge db-badge--brand">${icon('globe')}Web · ${escHtml(totem.game)}</span>` : ''}
           ${totem.paused ? `<span class="db-badge db-badge--warning" data-tip="Ninguém novo entra. Quem está jogando termina a partida.">${icon('pause')}Pausado</span>` : ''}
         </div>
@@ -354,16 +361,18 @@ function renderCard(totem, card, rows) {
   const webPlayers = webRows.reduce((n, r) => n + r.sessions, 0)
   const total      = physical.sessions + webPlayers
 
-  if (total === 0) {
+  if (totem.agent && !totem.agentOnline) {
+    status.innerHTML = '<span class="db-badge db-badge--danger db-badge--dot" data-tip="O agente do PC está desligado ou sem rede; ninguém entra na fila.">Agente offline</span>'
+  } else if (total === 0) {
     status.innerHTML = '<span class="db-badge db-badge--dot">Livre</span>'
   } else {
     const parts = []
-    if (totem.ip)   parts.push(`${physical.sessions}/${totem.maxPlayers ?? 2} no totem`)
+    if (totem.ip || totem.agent) parts.push(`${physical.sessions}/${totem.maxPlayers ?? 2} no totem`)
     if (webPlayers) parts.push(`${webPlayers} na web`)
     status.innerHTML = `<span class="db-badge db-badge--success db-badge--dot db-badge--live">${parts.join(' · ')}</span>`
   }
 
-  endAll.innerHTML = totem.ip && physical.sessions > 0
+  endAll.innerHTML = (totem.ip || totem.agent) && physical.sessions > 0
     ? `<button class="db-btn db-btn--danger db-btn--sm" type="button" data-action="end-all">${icon('power')}Encerrar todas</button>`
     : ''
 
@@ -768,13 +777,13 @@ function startEdit(totem) {
   editingTotemId       = totem._id
   formName.value       = totem.name
   formUrl.value        = totem.ip ? `${totem.ip}:${totem.udpPort}` : ''
-  formGame.value       = totem.game ?? ''
+  formGame.value       = totem.agent ? WINDOWS : (totem.game ?? '')
   formMaxPlayers.value = String(totem.maxPlayers ?? 2)
   formDuration.value   = String(totem.sessionDurationMs ?? 1800000)
   formMaxQueue.value   = totem.maxQueueSize != null ? String(totem.maxQueueSize) : ''
   totemFormTitle.textContent = 'Editar totem'
   // The key only matters to a physical cabinet's bridge (games/*/server.js).
-  keyField.hidden = !totem.ip
+  keyField.hidden = !totem.ip && !totem.agent
   keyValue.textContent = totem.gameKey ?? 'Sem chave: as chamadas do jogo estão abertas. Gere uma para proteger.'
   keyValue.dataset.empty = String(!totem.gameKey)
   openTotemDialog()
@@ -816,14 +825,15 @@ totemForm.addEventListener('submit', async (e) => {
   const maxPlayers        = parseInt(formMaxPlayers.value, 10)
   const sessionDurationMs = parseInt(formDuration.value, 10)
   const maxQueueSize      = formMaxQueue.value.trim() ? parseInt(formMaxQueue.value, 10) : null
-  const game    = formGame.value || null
+  const windows = formGame.value === WINDOWS
+  const game    = windows ? null : (formGame.value || null)
   const hasAddr = Boolean(formUrl.value.trim())
 
   if (!name) return showFormError('Dê um nome ao totem.', formName)
-  if (!game && !hasAddr) return showFormError('Escolha um jogo para incorporar ou informe o endereço do totem físico.', formGame)
+  if (!game && !hasAddr && !windows) return showFormError('Escolha um jogo para incorporar ou informe o endereço do totem físico.', formGame)
 
   let ip = null, udpPort = null
-  if (hasAddr) {
+  if (hasAddr && !windows) {
     const parsed = parseTotemUrl(formUrl.value)
     if (!parsed) return showFormError('Endereço inválido. Use IP:porta, ex.: 192.168.1.10:9001', formUrl)
     ;({ ip, udpPort } = parsed)
@@ -836,8 +846,11 @@ totemForm.addEventListener('submit', async (e) => {
     gameConfig = result.config
   }
 
-  const payload = { name, ip, udpPort, game, gameConfig, maxPlayers, sessionDurationMs, maxQueueSize }
   const wasEditing = Boolean(editingTotemId)
+  // Totem Windows não tem jogo nem UDP; `agent` só vale na criação.
+  const payload = windows
+    ? { name, maxPlayers, sessionDurationMs, maxQueueSize, ...(wasEditing ? {} : { agent: true }) }
+    : { name, ip, udpPort, game, gameConfig, maxPlayers, sessionDurationMs, maxQueueSize }
 
   btnSaveTotem.disabled = true
   try {
@@ -969,7 +982,7 @@ function readConfigForm() {
 
 formGame.addEventListener('change', () => {
   const t = totems.find(x => x._id === editingTotemId)
-  loadConfigForm(formGame.value || null, t && t.game === formGame.value ? t.gameConfig : null)
+  loadConfigForm(formGame.value === WINDOWS ? null : (formGame.value || null), t && t.game === formGame.value ? t.gameConfig : null)
 })
 
 // ── History (per-totem stats) ─────────────────────────────────────────────────

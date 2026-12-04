@@ -1,0 +1,38 @@
+name: Julio tests (julio_oracle)
+
+# Branch julio_tests: roda o CI completo e, se passar, publica no julio_oracle.
+# Secrets do environment "julio_oracle": JULIO_HOST, JULIO_USER, JULIO_PATH,
+# JULIO_SSH_KEY, JULIO_KNOWN_HOSTS.
+on:
+  push:
+    branches: [julio_tests]
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy (julio_oracle)
+    runs-on: ubuntu-latest
+    needs: [ci]
+    environment: julio_oracle
+    concurrency:
+      group: deploy-julio-oracle
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepara a chave SSH
+        env:
+          JULIO_SSH_KEY: ${{ secrets.JULIO_SSH_KEY }}
+          JULIO_KNOWN_HOSTS: ${{ secrets.JULIO_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$JULIO_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$JULIO_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Deploy no servidor
+        env:
+          JULIO_HOST: ${{ secrets.JULIO_HOST }}
+          JULIO_USER: ${{ secrets.JULIO_USER }}
+          JULIO_PATH: ${{ secrets.JULIO_PATH }}
+        run: ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$JULIO_USER@$JULIO_HOST" bash -s -- "$JULIO_PATH" julio_tests < scripts/deploy.sh

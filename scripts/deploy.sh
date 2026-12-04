@@ -4,12 +4,13 @@
 # são tocados) e espera ficar saudável; se não ficar, volta ao commit anterior.
 set -euo pipefail
 
-dir="${1:?uso: deploy.sh <pasta do projeto>}"
+dir="${1:?uso: deploy.sh <pasta do projeto> [branch]}"
+branch="${2:-main}"
 cd "$dir"
 
 prev=$(git rev-parse HEAD)
 git fetch --prune origin
-git reset --hard origin/main # o checkout do servidor só recebe deploy (aguenta histórico reescrito)
+git reset --hard "origin/$branch" # o checkout do servidor só recebe deploy (aguenta histórico reescrito)
 new=$(git rev-parse HEAD)
 echo "deploy: $prev -> $new"
 

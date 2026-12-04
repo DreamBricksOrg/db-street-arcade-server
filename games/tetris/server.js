@@ -230,7 +230,10 @@ udpServer.on('message', (msg) => {
 
     // Learn totemId from the player_join packet the backend sends on player connect
     if (data.type === 'player_join') {
-      if (data.tid) {
+      if (data.tid && process.env.TOTEM_ID && data.tid !== currentTotemId) {
+        // TOTEM_ID do .env manda: um pacote UDP não pode redirecionar a ponte para outro totem.
+        console.warn(`[UDP] totemId ignorado (${data.tid}); este jogo é do totem ${currentTotemId}`);
+      } else if (data.tid) {
         if (currentTotemId && currentTotemId !== data.tid) {
           console.warn(`[UDP] totemId changed: ${currentTotemId} → ${data.tid}`);
         }

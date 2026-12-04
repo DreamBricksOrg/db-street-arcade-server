@@ -47,3 +47,8 @@ assim funciona out-of-the-box com o dashboard rodando no mesmo host (nativo
 ou via `docker compose` na raiz). Se o dashboard estiver em outra máquina,
 ajuste esse valor no `docker-compose.yml` do jogo. Depois de subir, cadastre
 o totem no dashboard com o IP do host e a porta UDP publicada.
+
+## Segurança das pontes
+
+- A porta **UDP** da ponte só precisa ser alcançada pelo backend. Não abra UDP 9001/9101/9201/9301 no security group da AWS nem na security list da Oracle: quem alcançar essa porta pode injetar botões no jogo. (Portas publicadas pelo Docker não passam pelo `ufw`, então o firewall do host não protege.)
+- Com `TOTEM_ID` no `.env`, a ponte **ignora** o totem que vier num pacote UDP; sem ele, aprende o id do primeiro `player_join`.

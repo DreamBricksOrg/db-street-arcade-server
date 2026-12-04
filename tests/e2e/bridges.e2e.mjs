@@ -132,6 +132,24 @@ for (const game of ['snake', 'brick-rush', 'tetris', 'breakout']) {
     assert.equal(q?.key, TOTEM_KEY)
   })
 
+  await scenario(`${game}: pacote UDP não troca o totem definido no .env`, async () => {
+    const sock = dgram.createSocket('udp4')
+    const forged = JSON.stringify({ type: 'player_join', sid: 'abcd1234', pid: 'forged01', tid: 'totem-falso' })
+    await new Promise(r => sock.send(forged, udpPort, '127.0.0.1', r))
+    sock.close()
+    await sleep(300)
+    // quem abre o jogo agora recebe, no 'init', o totem do .env (não o do pacote)
+    const ctrl = new AbortController()
+    const res = await fetch(`http://127.0.0.1:${httpPort}/events`, { signal: ctrl.signal })
+    let seen = ''
+    const dec = new TextDecoder()
+    ;(async () => { try { for await (const c of res.body) seen += dec.decode(c) } catch {} })()
+    await sleep(300)
+    ctrl.abort()
+    assert.ok(seen.includes(TOTEM_ID), 'init com o totem do .env')
+    assert.ok(!seen.includes('totem-falso'), 'totem do pacote ignorado')
+  })
+
   await scenario(`${game}: som (/cue) vai ao backend com a chave do totem`, async () => {
     calls.length = 0
     const r = await fetch(`http://127.0.0.1:${httpPort}/cue`, {

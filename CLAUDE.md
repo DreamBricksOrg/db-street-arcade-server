@@ -118,7 +118,9 @@ public/
 
 games/                               # Jogos browser; servidos pelo backend em /embed (URLs RELATIVAS)
 ├── shared/static.js                 # Arquivos estáticos das pontes: só dentro de public/ (+ marca do repo)
-└── */server.js                      # Ponte local do totem físico (UDP → SSE); BRIDGE_HTTP_PORT/BRIDGE_UDP_PORT
+├── */server.js                      # Ponte local do totem físico (UDP → SSE; também repassa /end-session, /queue-state, /ranking e /cue); BRIDGE_HTTP_PORT/BRIDGE_UDP_PORT
+├── nave, tetris, breakout           # Só no /embed (sem ponte). tetris/breakout: regras em public/core.js (testadas em tests/unit)
+└── brick-rush, snake                # Com ponte de totem físico
 
 scripts/
 ├── check-env.mjs                    # npm run ops:check-env [arquivo] — .env pronto para produção?
@@ -234,7 +236,8 @@ Sessões são criadas SOMENTE pelo fluxo de fila (`queue/join`) — não há rot
 | GET | `/api/totems/:id/stats` | 🔒 Histórico `?range=24h\|7d\|30d&tz=<getTimezoneOffset>` |
 | GET | `/api/totems/:id/qr` | QR code permanente do totem |
 | POST | `/api/totems/:id/queue/join` | Sessão própria (`play`) ou fila (`queue`) — rate-limited |
-| GET | `/api/totems/:id/queue/status` | `play`+sessionId se foi chamado; senão posição+ETA |
+| GET | `/api/totems/:id/queue/status` | `play`+sessionId se foi chamado; senão posição+ETA (só conta quem está presente: heartbeat vencido sai da fila) |
+| POST | `/api/totems/:id/queue/leave` | `{ playerId }` — o jogador sai da fila (botão "Sair da fila"); quem já tem sessão não é afetado |
 | GET | `/api/totems/:id/queue` | 🔒/🔑 Visão do operador: sessões vivas + fila (operador ou `X-Totem-Key`) |
 | GET | `/api/totems/:id/queue/events` | SSE — ping quando a fila muda |
 | DELETE | `/api/totems/:id/queue/:playerId` | 🔒 Remove jogador da fila |

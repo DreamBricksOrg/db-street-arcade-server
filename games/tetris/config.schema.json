@@ -1,0 +1,7 @@
+{
+  "title": "Tetris",
+  "fields": [
+    { "key": "startLevel", "label": "Nível inicial", "type": "number", "unit": "nível", "min": 1, "max": 15, "step": 1, "default": 1, "help": "Quanto maior, mais rápido as peças caem desde o começo." },
+    { "key": "garbage", "label": "Linhas de lixo entre jogadores", "type": "boolean", "default": true, "help": "Limpar 2 ou mais linhas manda linhas incompletas para os outros jogadores." }
+  ]
+}

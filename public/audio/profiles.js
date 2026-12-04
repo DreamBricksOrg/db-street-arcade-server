@@ -71,6 +71,61 @@ const brickRush = {
   sfx: COMMON_SFX,
 }
 
+// Tema folclórico russo (Korobeiniki, domínio público) em lá menor.
+const tetris = {
+  music: {
+    bpm: 144, leadWave: 'square', bassWave: 'triangle', drums: false,
+    lead: [
+      76, 0, 0, 0, 71, 0, 72, 0,   74, 0, 0, 0, 72, 0, 71, 0,
+      69, 0, 0, 0, 69, 0, 72, 0,   76, 0, 0, 0, 74, 0, 72, 0,
+      71, 0, 0, 0, 0, 0, 72, 0,    74, 0, 0, 0, 76, 0, 0, 0,
+      72, 0, 0, 0, 69, 0, 0, 0,    69, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    bass: join(pump(45), pump(40), pump(45), pump(40), pump(45), pump(43), pump(41), pump(40)),
+  },
+  sfx: {
+    ...COMMON_SFX,
+    lock:   [{ f: 140, f2: 70, d: 0.08, t: 'square', v: 0.3 }],
+    line:   [
+      { f: 520, d: 0.08, t: 'square', v: 0.28 },
+      { f: 780, d: 0.14, t: 'square', v: 0.28, at: 0.08 },
+    ],
+    tetris: [
+      { f: 520, d: 0.08, t: 'square', v: 0.3 },
+      { f: 660, d: 0.08, t: 'square', v: 0.3, at: 0.08 },
+      { f: 880, d: 0.08, t: 'square', v: 0.3, at: 0.16 },
+      { f: 1320, d: 0.25, t: 'square', v: 0.3, at: 0.24 },
+    ],
+    level:  [
+      { f: 440, d: 0.1, t: 'triangle', v: 0.35 },
+      { f: 660, d: 0.1, t: 'triangle', v: 0.35, at: 0.1 },
+      { f: 990, d: 0.2, t: 'triangle', v: 0.35, at: 0.2 },
+    ],
+  },
+}
+
+const breakout = {
+  music: {
+    bpm: 140, leadWave: 'square', bassWave: 'triangle', drums: true,
+    // Dó – Lá m – Fá – Sol
+    lead: join(arpUp([72, 76, 79]), arpUp([69, 72, 76]), arpUp([65, 69, 72]), arpUp([67, 71, 74])),
+    bass: join(pump(48), pump(45), pump(41), pump(43)),
+  },
+  sfx: {
+    ...COMMON_SFX,
+    brick:  [{ f: 700, f2: 1100, d: 0.07, t: 'square', v: 0.28 }],
+    hit:    [{ f: 380, d: 0.06, t: 'triangle', v: 0.35 }],
+    paddle: [{ f: 260, f2: 200, d: 0.06, t: 'square', v: 0.28 }],
+    launch: [{ f: 500, f2: 1000, d: 0.12, t: 'square', v: 0.25 }],
+    life:   [{ f: 500, f2: 90, d: 0.45, t: 'sawtooth', v: 0.4 }],
+    level:  [
+      { f: 440, d: 0.1, t: 'square', v: 0.3 },
+      { f: 660, d: 0.1, t: 'square', v: 0.3, at: 0.1 },
+      { f: 990, d: 0.25, t: 'square', v: 0.3, at: 0.2 },
+    ],
+  },
+}
+
 // Jogo sem perfil próprio: música neutra + os efeitos comuns.
 const fallback = {
   music: {
@@ -81,5 +136,5 @@ const fallback = {
   sfx: COMMON_SFX,
 }
 
-export const PROFILES = { nave, snake, 'brick-rush': brickRush }
+export const PROFILES = { nave, snake, 'brick-rush': brickRush, tetris, breakout }
 export const profileFor = (game) => PROFILES[game] ?? fallback

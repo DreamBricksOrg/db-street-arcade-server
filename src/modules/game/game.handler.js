@@ -44,6 +44,15 @@ export class GameHandler {
       return
     }
 
+    // O claim é assíncrono: o que o celular mandar nesse meio-tempo fica na fila
+    // (senão os primeiros toques depois do `open` se perdem).
+    const early = []
+    let ready = false
+    socket.on('message', (raw) => {
+      if (ready) this.onMessage(socket, raw)
+      else if (early.length < 50) early.push(raw)
+    })
+
     const claim = await queue.claim(sessionId, playerId)
     if (!claim.ok) {
       socket.close(1008, claim.error)
@@ -58,7 +67,6 @@ export class GameHandler {
     })
     log.info({ sessionId, playerId, total: this.connections.size }, 'Player connected')
 
-    socket.on('message', (raw) => this.onMessage(socket, raw))
     socket.on('close',   ()    => this.onClose(socket))
     socket.on('pong',    ()    => this._markAlive(socket))
     socket.on('error',   (err) => log.error({ err: err.message, sessionId, playerId }, 'WS error'))
@@ -79,6 +87,9 @@ export class GameHandler {
     await this._publish(Channels.sessionSync(sessionId), 'sync', sessionId, playerId, {
       event: 'player_connected', playerId,
     })
+
+    ready = true
+    for (const raw of early.splice(0)) this.onMessage(socket, raw)
   }
 
   async onMessage(socket, raw) {

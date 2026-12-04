@@ -202,6 +202,18 @@ await scenario('end-session da instância encerra a sessão (died), envia player
   assert.equal(st2.body.status, 'play')
 })
 
+// ── 5a. Inputs logo após o `open` do WebSocket não se perdem ────────────────
+await scenario('input mandado no instante em que o WS abre chega ao jogo (claim assíncrono)', async () => {
+  const tid = await makeTotem({ maxPlayers: 2 }); createdTotems.push(tid)
+  const s = await openStream(tid, 'earlyA', visitor()); streams.push(s)
+  const a = await join(tid, 'earlyA', 'e2e_early1')
+  const ws = await wsConnect(a.body.sessionId, 'e2e_early1')
+  ws.send(JSON.stringify({ action: 'btn_A', state: 'pressed' }))   // sem esperar
+  await sleep(500)
+  assert.ok(s.packets.some(p => p.a === 'btn_A' && p.s === 1), 'input chegou ao jogo')
+  ws.close()
+})
+
 // ── 5b. Sound cues → phones ──────────────────────────────────────────────────
 await scenario('cue do jogo chega só no celular do pid (ou em todos sem pid); cue inválido → 400; sessão informa o jogo', async () => {
   const tid = await makeTotem({ maxPlayers: 2 }); createdTotems.push(tid)

@@ -213,4 +213,4 @@ O que faltava de funcionalidade, levantado no código em 08/10/2026. As decisõe
 | 36 | Histórico do evento inteiro (todos os totens juntos) | Média | ✅ feito: seção **Evento** com indicadores, gráfico, partidas por totem e ranking geral |
 | 37 | Sites permitidos por totem (`frame-ancestors` por jogo) | Baixa | pendente |
 | 38 | Configuração do jogo por formulário (sem editar JSON) | Média | ✅ feito: `games/<jogo>/config.schema.json`; durações em segundos; JSON avançado para extras; servidor valida a faixa |
-| 39 | Mais jogos além de Snake e Brick Rush | Baixa | pendente |
+| 39 | Mais jogos além de Snake e Brick Rush | Baixa | ✅ feito: Nave, **Tetris** (um tabuleiro por celular, lixo entre jogadores) e **Breakout** (cooperativo) |

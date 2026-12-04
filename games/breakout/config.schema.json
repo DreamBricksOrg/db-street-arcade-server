@@ -1,0 +1,7 @@
+{
+  "title": "Breakout",
+  "fields": [
+    { "key": "lives", "label": "Vidas por jogador", "type": "number", "unit": "vidas", "min": 1, "max": 9, "step": 1, "default": 3 },
+    { "key": "ballSpeed", "label": "Velocidade da bola", "type": "number", "unit": "1–10", "min": 1, "max": 10, "step": 1, "default": 5, "help": "Sobe um pouco a cada fase." }
+  ]
+}

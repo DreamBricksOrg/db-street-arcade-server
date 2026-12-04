@@ -72,7 +72,7 @@ export class TotemQueueService {
     const nickname = await this._nicknameFor(totemId, instanceId, playerId)
     const maxPlayers = totem.maxPlayers ?? env.sessionMaxPlayers
     const occupied   = await this.repo.countCurrent(totemId, instanceId)
-    const queueSize  = await this._queueLen(totemId, instanceId)
+    const queueSize  = (await this._pruneQueue(totemId, instanceId)).length
 
     if (occupied < maxPlayers && queueSize === 0) {
       const session = await this._createReserved(totem, instanceId, playerId, metadata, null, nickname)
@@ -110,10 +110,11 @@ export class TotemQueueService {
       if (session) return { ok: true, status: 'play', sessionId: session._id, nickname: session.nickname ?? null }
 
       if (!this._redis) return { ok: false, code: 404, error: 'Not in queue' }
-      const pos = await this._redis.lpos(queueKey(totemId, inst), playerId)
-      if (pos === null) return { ok: false, code: 404, error: 'Not in queue' }
+      const line = await this._pruneQueue(totemId, inst)   // sem quem já foi embora
+      const pos  = line.indexOf(playerId)
+      if (pos === -1) return { ok: false, code: 404, error: 'Not in queue' }
 
-      const size = await this._queueLen(totemId, inst)
+      const size = line.length
       const estimatedWaitMs = await this.estimateWait(totem, pos + 1)
       const nickname = await this._redis.get(this._nKey(playerId))
       return { ok: true, status: 'queue', position: pos + 1, size, estimatedWaitMs, nickname, paused: Boolean(totem.paused) }
@@ -292,6 +293,14 @@ export class TotemQueueService {
     })
   }
 
+  /** O próprio jogador sai da fila (quem já tem sessão não é afetado). */
+  async leave(totemId, instanceId, playerId) {
+    const inst = normalizeInstance(instanceId)
+    const live = await this.repo.findCurrentByPlayer(totemId, inst, playerId)
+    if (live) return { ok: true, removed: false }
+    return this.kickFromQueue(totemId, inst, playerId)
+  }
+
   /** Clears the waiting list ONLY — live sessions are independent now. */
   async clearQueue(totemId, instanceId) {
     const inst = normalizeInstance(instanceId)
@@ -431,6 +440,24 @@ export class TotemQueueService {
   async _queueLen(totemId, instanceId) {
     if (!this._redis) return 0
     return this._redis.llen(queueKey(totemId, instanceId))
+  }
+
+  /**
+   * Waiting list without ghosts: players whose heartbeat expired (closed the
+   * tab) are removed, so position, size and the wait estimate only count
+   * people who are really there. Call with the instance lock held.
+   */
+  async _pruneQueue(totemId, instanceId) {
+    if (!this._redis) return []
+    const key = queueKey(totemId, instanceId)
+    const ids = await this._redis.lrange(key, 0, -1)
+    if (!ids.length) return ids
+    const beats = await this._redis.pipeline(ids.map(id => ['exists', this._hbKey(id)])).exec()
+    const alive = ids.filter((_, i) => beats[i][1] === 1)
+    const dead  = ids.filter((_, i) => beats[i][1] !== 1)
+    for (const id of dead) await this._redis.lrem(key, 0, id)
+    if (dead.length) log.info({ totemId, instanceId, count: dead.length }, 'Pruned ghosts from the queue')
+    return alive
   }
 
   async _enqueue(totemId, instanceId, playerId, metadata) {

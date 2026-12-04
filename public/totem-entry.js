@@ -8,7 +8,7 @@
 //   3. If 'play', redirect to /play/:sessionId
 //   4. If 'queue', display queue UI and poll GET /api/totems/:id/queue/status
 
-import { getPlayer, setPlayer } from '/player-store.js'
+import { getPlayer, setPlayer, forgetPlayer } from '/player-store.js'
 import { createTurnAlert } from '/turn-alert.js'
 
 const params     = new URLSearchParams(window.location.search)
@@ -30,6 +30,7 @@ const $retryBtn    = document.getElementById('retry-btn')
 const $queueMe     = document.getElementById('queue-me')
 const $queueNick   = document.getElementById('queue-nick')
 const $queuePaused = document.getElementById('queue-paused')
+const $leaveBtn    = document.getElementById('leave-btn')
 const $notifyBtn   = document.getElementById('notify-btn')
 const $notifyState = document.getElementById('notify-state')
 const $called      = document.getElementById('called-screen')
@@ -44,6 +45,25 @@ $notifyBtn.addEventListener('click', async () => {
   $notifyState.textContent = notifications
     ? 'Pronto: o celular vai vibrar, tocar e mostrar uma notificação.'
     : 'Pronto: o celular vai vibrar e tocar. Deixe esta tela aberta.'
+})
+
+// "Sair da fila": libera o lugar na hora (a fila anda) e para de consultar.
+$leaveBtn.addEventListener('click', async () => {
+  $leaveBtn.disabled = true
+  stopQueueEvents()
+  clearTimeout(pollTimer)
+  try {
+    const playerId = await getPlayerId()
+    await fetch(`/api/totems/${totemId}/queue/leave${instQs ? `?${instQs}` : ''}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerId }),
+    })
+  } catch { /* sem rede: o lugar expira sozinho em instantes */ }
+  forgetPlayer(`sa_queue_pid_${totemId}${instanceId ? `_${instanceId}` : ''}`)
+  showError('Você saiu da fila. Para jogar, escaneie o QR de novo.', 'Você saiu da fila')
+  $retryBtn.textContent = 'Entrar de novo'
+  $leaveBtn.disabled = false
 })
 
 $retryBtn.addEventListener('click', () => {

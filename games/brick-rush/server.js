@@ -169,6 +169,25 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Proxy: som no celular do jogador (o backend repassa o cue ao WebSocket dele).
+  // Falha nunca atrapalha o jogo: responde 200 mesmo sem backend.
+  if (req.method === 'POST' && req.url === '/cue') {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => {
+      const done = (ok) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok })); };
+      if (!BACKEND_URL || !currentTotemId) return done(false);
+      let msg = {};
+      try { msg = JSON.parse(body || '{}'); } catch {}
+      fetch(`${BACKEND_URL}/api/totems/${currentTotemId}/cue`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json', ...keyHeader },
+        body:    JSON.stringify(msg.pid ? { cue: msg.cue, playerId: msg.pid } : { cue: msg.cue }),
+      }).then(r => done(r.ok)).catch(() => done(false));
+    });
+    return;
+  }
+
   // Static files: only inside public/ (+ the repo's brand fonts/marks).
   serveStatic(req, res, path.join(__dirname, 'public'));
 });

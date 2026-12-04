@@ -131,6 +131,18 @@ for (const game of ['snake', 'brick-rush']) {
     assert.equal(q?.key, TOTEM_KEY)
   })
 
+  await scenario(`${game}: som (/cue) vai ao backend com a chave do totem`, async () => {
+    calls.length = 0
+    const r = await fetch(`http://127.0.0.1:${httpPort}/cue`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cue: 'eat', pid: 'qp_test1' }),
+    })
+    assert.equal(r.status, 200)
+    const c = calls.find(x => x.url === `/api/totems/${TOTEM_ID}/cue`)
+    assert.ok(c, 'cue repassado')
+    assert.equal(c.key, TOTEM_KEY)
+    assert.deepEqual(JSON.parse(c.body), { cue: 'eat', playerId: 'qp_test1' })
+  })
+
   bridge.kill()
 }
 

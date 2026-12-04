@@ -294,21 +294,21 @@ function draw() {
     ctx.save(); ctx.globalAlpha = p.life; ctx.fillStyle = p.color; glow(p.color, 8); ctx.fillRect(p.x, p.y, 3, 3); ctx.restore();
   }
 
-  // Melhor pontuação (do dia, no totem) e última pontuação (da última nave que explodiu)
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = 'rgba(255, 87, 34, 0.85)';
+  // Melhor pontuação (do dia, no totem) e última (da última nave que explodiu): faixa
+  // fixa abaixo da linha do chão, fora da área onde voam naves e blocos.
+  ctx.textBaseline = 'middle';
   ctx.font = '500 10px "IBM Plex Mono", monospace';
-  ctx.fillText('MELHOR PONTUAÇÃO', W / 2, 8);
-  ctx.fillStyle = '#fff';
-  ctx.font = '600 20px "IBM Plex Mono", monospace';
-  ctx.fillText(String(Math.floor(hiScore)).padStart(5, '0'), W / 2, 22);
+  const score5 = (v) => (v === null ? '—' : String(Math.floor(v)).padStart(5, '0'));
+  ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(255, 87, 34, 0.85)';
-  ctx.font = '500 10px "IBM Plex Mono", monospace';
-  ctx.fillText('ÚLTIMA PONTUAÇÃO', W / 2, 50);
+  ctx.fillText('MELHOR PONTUAÇÃO', 10, H - 10);
   ctx.fillStyle = '#fff';
-  ctx.font = '600 14px "IBM Plex Mono", monospace';
-  ctx.fillText(lastScore === null ? '—' : String(lastScore).padStart(5, '0'), W / 2, 63);
+  ctx.fillText(score5(hiScore), 124, H - 10);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#fff';
+  ctx.fillText(score5(lastScore), W - 10, H - 10);
+  ctx.fillStyle = 'rgba(255, 87, 34, 0.85)';
+  ctx.fillText('ÚLTIMA PONTUAÇÃO', W - 50, H - 10);
 
   // Placar dos jogadores (melhores 4)
   ctx.font = '500 11px "IBM Plex Mono", monospace';
@@ -383,6 +383,7 @@ function loadBest() {
     .catch(() => {});
 }
 loadBest();
+setInterval(loadBest, 15000); // recordes feitos em outras telas do mesmo totem
 
 // Vagas do totem: o lobby começa assim que lotam.
 const pollSlots = () => fetch('queue-state', { cache: 'no-store' })

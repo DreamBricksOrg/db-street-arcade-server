@@ -29,7 +29,7 @@ export default [
 
   // Browser ES modules: dashboard, player screens, brick-rush
   {
-    files: ['public/**/*.js', 'games/brick-rush/public/**/*.js'],
+    files: ['public/**/*.js', 'games/brick-rush/public/**/*.js', 'games/tetris/public/**/*.js', 'games/breakout/public/**/*.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.browser } },
     rules: { 'no-unused-vars': unused, 'no-empty': emptyCatchOk },
   },

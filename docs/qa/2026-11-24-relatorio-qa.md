@@ -41,29 +41,29 @@ Sugestão: heartbeat de ~15 s (renovado também pelo SSE/ping), e `navigator.sen
 `QUEUE_JOIN_RATE_MAX` padrão é 8 a cada 10 s **por IP**. Com 30 pessoas no mesmo Wi-Fi/NAT (caso típico de evento), **só 8 entraram e 22 receberam 429** ("Muitas tentativas seguidas"), tendo que tocar em tentar de novo. Pior: com `TRUST_PROXY=false` atrás do nginx, o IP que conta é o do proxy — confirmado que `X-Forwarded-For` é ignorado — e o limite vira **global para todos os visitantes**. O `.env` de produção que vi antes estava em modo desenvolvimento; vale conferir `TRUST_PROXY=true` lá.
 Sugestão: subir o limite (ex.: 60/10 s) ou limitar por IP + `playerId`, e `TRUST_PROXY=true` em produção (`npm run ops:check-env` ajuda).
 
-### 3. [MÉDIA] O jogador não tem como sair da fila
+### 3. [MÉDIA — corrigido: `POST /queue/leave` + botão "Sair da fila"] O jogador não tem como sair da fila
 Não existe endpoint para o próprio jogador sair; só o operador remove. Consequência direta do nº 1 e do nº 4.
 
-### 4. [MÉDIA] Posição e tempo estimado incluem quem já foi embora
+### 4. [MÉDIA — corrigido: a fila poda quem perdeu o heartbeat] Posição e tempo estimado incluem quem já foi embora
 Quem fechou a aba continua contando na posição dos outros até chegar a sua vez ou o heartbeat expirar. Confirmado: com B ausente, C ainda vê "posição 2".
 
 ### 5. [MÉDIA — corrigido: playerId ≤ 64 e corpo do join ≤ 4 KB] `playerId` e `metadata` sem limite de tamanho
 `join` aceitou `playerId` de **100 KB** e `metadata` de **500 KB** (corpo de 2 MB já dá 413). Esses valores vão para chaves do Redis e para o MongoDB. Sugestão: `maxLength: 64` no `playerId` e limite no objeto `metadata` (hoje `additionalProperties: true`, sem teto).
 
-### 6. [BAIXA] Inputs enviados nos primeiros milissegundos após abrir o WebSocket são descartados
+### 6. [BAIXA — corrigido: o WS guarda as mensagens enquanto o claim termina] Inputs enviados nos primeiros milissegundos após abrir o WebSocket são descartados
 No teste por jogo, inputs mandados logo após o `open` não chegaram ao jogo; com 300 ms de espera chegaram (a sessão é "reclamada" de forma assíncrona). Num celular real o toque humano vem depois, então o impacto é pequeno; vale o servidor enfileirar ou o cliente esperar o claim. (Evidência por comparação de duas rodadas; não isolei a causa no código.)
 
 ### 7. [BAIXA — só Windows/dev, já corrigido na árvore] Arquivos em subpastas do jogo davam 403 no `/embed`
 `path.relative` devolve `\` no Windows e o `sendFile` recusa. O logo do snake (`assets/dreambricks-mark-blue.svg`) ficava quebrado no iframe. Corrigido em `src/modules/embed/embed.routes.js` (`.split(path.sep).join('/')`); verificado: 403 → 200. Em Linux/Docker não acontece.
 
-### 8. [BAIXA] Nave: "Última pontuação" fica em cima da área de jogo
+### 8. [BAIXA — corrigido: placar em faixa fixa abaixo do chão] Nave: "Última pontuação" fica em cima da área de jogo
 O texto no topo central se sobrepõe a blocos e naves que passam por ali (visível nos screenshots que o `qa-browser` grava em `QA_SHOTS`). Sugestão: mover o placar para uma faixa fixa ou diminuir a opacidade.
 
-### 9. [BAIXA] "Melhor pontuação" da nave só atualiza o ranking ao abrir a tela
+### 9. [BAIXA — corrigido: relê o ranking a cada 15 s] "Melhor pontuação" da nave só atualiza o ranking ao abrir a tela
 O melhor do dia é lido do `/ranking` uma vez no carregamento e sobe localmente; recordes de outras telas só aparecem ao recarregar.
 
 ### 10. Limitações conhecidas (não são bugs novos)
-- Snake e brick-rush no **totem físico** não têm efeitos de som: as pontes UDP não repassam `/cue`. Música e "fim de jogo" funcionam.
+- ~~Snake e brick-rush no totem físico não tinham efeitos de som~~: as pontes agora repassam `/cue` (o snake já envia `eat`; o brick-rush ainda não envia nenhum cue).
 - O som só começa depois de **um toque** (política dos navegadores); a tela "Toque para ligar o som do jogo" aparece quando o navegador não libera sozinho. Confirmado em Chromium.
 - Teste de UI do painel falha de vez em quando com `login → 429` (10 logins/min por IP em muitos testes seguidos); a reexecução passa.
 - `POST /embed/.../cue` é público (limite 60/s por IP) e aceita `pid`; os `pid` de 8 caracteres aparecem no `queue-state` público. O pior caso é tocar efeitos sonoros no celular de outro jogador da **mesma instância**; sem dados sensíveis.

@@ -101,6 +101,34 @@ await scenario('join com playerId de 100 KB ou metadata de 500 KB é recusado (4
   assert.ok(meta.status >= 400 && meta.status < 500, `metadata grande → ${meta.status}`)
 })
 
+// ── Sair da fila e posição só com quem está lá ───────────────────────────────
+await scenario('sair da fila libera o lugar; posição e tamanho não contam quem fechou a aba', async () => {
+  const { default: Redis } = await import('ioredis')
+  const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379')
+  try {
+    const tid = await makeTotem({ maxPlayers: 1 }); createdTotems.push(tid)
+    const q = (p) => j('GET', `/api/totems/${tid}/queue/status?playerId=${p}`)
+    assert.equal((await j('POST', `/api/totems/${tid}/queue/join`, { playerId: 'lv_a' })).body.status, 'play')
+    for (const p of ['lv_b', 'lv_c', 'lv_d', 'lv_e']) assert.equal((await j('POST', `/api/totems/${tid}/queue/join`, { playerId: p })).body.status, 'queue')
+
+    // lv_b sai de verdade; lv_c fecha a aba (heartbeat some)
+    const left = await j('POST', `/api/totems/${tid}/queue/leave`, { playerId: 'lv_b' })
+    assert.equal(left.status, 200)
+    assert.equal((await q('lv_b')).status, 404, 'quem saiu não está mais na fila')
+    await redis.del('queue:heartbeat:lv_c')
+
+    const d = await q('lv_d')
+    assert.equal(d.body.position, 1, `lv_d é o 1º de quem está lá, veio ${d.body.position}`)
+    assert.equal(d.body.size, 2)
+    assert.equal((await q('lv_e')).body.position, 2)
+
+    // quem já tem sessão não é afetado por "sair"
+    const own = await j('POST', `/api/totems/${tid}/queue/leave`, { playerId: 'lv_a' })
+    assert.equal(own.body.removed, false)
+    assert.equal((await j('POST', `/api/totems/${tid}/queue/join`, { playerId: 'lv_a' })).body.status, 'play')
+  } finally { redis.disconnect() }
+})
+
 // ── Scenario 3: WS claim → active ────────────────────────────────────────────
 await scenario('WS connect reivindica a sessão (reserved → active)', async () => {
   const tid = await makeTotem({ maxPlayers: 1 }); createdTotems.push(tid)

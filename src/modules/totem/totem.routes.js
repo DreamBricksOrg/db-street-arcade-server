@@ -303,6 +303,22 @@ async function totemRoutes(fastify) {
     return result
   })
 
+  // O jogador desiste da fila (botão "Sair da fila"). Quem já tem sessão não é tocado.
+  fastify.post('/api/totems/:id/queue/leave', {
+    preHandler: queueJoinRateLimit,
+    bodyLimit: 1024,
+    schema: {
+      tags: ['Totems', 'Queue'], summary: 'Leave the waiting list',
+      params: totemIdParam, querystring: instanceQuery,
+      body: { type: 'object', properties: { playerId: { type: 'string', minLength: 1, maxLength: 64 } }, required: ['playerId'] },
+      response: { 200: { type: 'object', properties: { ok: { type: 'boolean' }, removed: { type: 'boolean' } } }, 404: errorResponse, 410: errorResponse, 429: errorResponse },
+    },
+  }, async (request, reply) => {
+    const totem = await service.findTotem(request.params.id)
+    if (!totem) return reply.status(404).send({ error: 'Totem not found' })
+    return queue.leave(request.params.id, instanceOf(request), request.body.playerId)
+  })
+
   fastify.get('/api/totems/:id/queue/status', {
     schema: {
       tags: ['Totems', 'Queue'], summary: 'Player queue status (play | queue position)',

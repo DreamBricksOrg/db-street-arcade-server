@@ -2,8 +2,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { stickVector } from '../../public/xbox-pad.js'
-import { UdpDispatcher } from '../../src/modules/udp/udp.dispatcher.js'
-import { GameOutput } from '../../src/modules/game/game.output.js'
+
+// O logger lê o env na importação (falha rápida): valores de mentira, nada conecta.
+process.env.MONGO_URI ??= 'mongodb://localhost/x'
+process.env.REDIS_URL ??= 'redis://localhost'
+process.env.UDP_HOST ??= '127.0.0.1'
+process.env.UDP_PORT ??= '9000'
+const { UdpDispatcher } = await import('../../src/modules/udp/udp.dispatcher.js')
+const { GameOutput } = await import('../../src/modules/game/game.output.js')
 
 test('stick: zona morta, limite do círculo e y para baixo positivo', () => {
   assert.deepEqual(stickVector(2, 2, 50), { x: 0, y: 0 }, 'dentro da zona morta')

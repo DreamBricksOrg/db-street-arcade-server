@@ -8,6 +8,9 @@ dir="${1:?uso: deploy.sh <pasta do projeto> [branch]}"
 branch="${2:-main}"
 cd "$dir"
 
+# sem acesso direto ao socket (ex.: julio_oracle) usa sudo sem senha
+docker() { if command docker info >/dev/null 2>&1; then command docker "$@"; else sudo -n docker "$@"; fi; }
+
 prev=$(git rev-parse HEAD)
 git fetch --prune origin
 git reset --hard "origin/$branch" # o checkout do servidor só recebe deploy (aguenta histórico reescrito)

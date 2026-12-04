@@ -276,8 +276,7 @@ export default async function embedRoutes(fastify) {
     const totem = await loadGameTotem(request.params.totemId, reply)
     if (!totem) return reply
     reply.header('Cache-Control', 'no-store')
-    // Public visitors don't need the debug column (snake); gameConfig can re-enable it.
-    return { debugPanel: false, ...(totem.gameConfig ?? {}) }
+    return totem.gameConfig ?? {}
   })
 
   // ── Static game files ─────────────────────────────────────────────────────

@@ -259,7 +259,7 @@ O backend implementa, por instância, exatamente o contrato da ponte local:
 - **Use URLs RELATIVAS** (`'events'`, `'end-session'`, `'queue-state'`,
   `'config'`, `src="main.js"`) — nunca `'/events'`. Relativas funcionam tanto
   na ponte local (servida em `/`) quanto no embed.
-- `config` no embed devolve `{ debugPanel: false, ...totem.gameConfig }` —
+- `config` no embed devolve `totem.gameConfig` (ou `{}`) —
   trate campos ausentes com defaults no próprio jogo.
 - Para o operador ajustar o jogo por **formulário** (sem JSON), descreva as
   opções em `games/<jogo>/config.schema.json`:

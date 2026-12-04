@@ -9,19 +9,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    /* Frame only — the canvas's own rendering (render.js) is the game itself
-       and is untouched. Background is the deep ink-blue step of the
-       DreamBricks slate ramp (--db-slate-900), not an unrelated dark theme.
-       A plain 1px DreamBricks Blue border, not a glow, ties the cabinet
-       frame to the brand — a colored box-shadow glow on a dark bg is
-       exactly the "gamer/cyberpunk" look PRODUCT.md rules out.
-       See /DESIGN.md at the repo root and
-       docs/design_system for the shared token set. HUD and phase-screen
-       text (render.js FRAME) use the same Poppins / IBM Plex Mono pair. */
+    /* Mesmo quadro dos outros jogos: fundo preto e o canvas centralizado. */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
       height: 100%;
-      background: oklch(0.16 0.028 230); /* db-slate-900 */
+      background: #000;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -33,8 +25,6 @@
       max-height: 100vh;
       aspect-ratio: 1280 / 704;
       image-rendering: pixelated;
-      border: 1px solid oklch(from #42b0d5 l c h / 0.3); /* DreamBricks Blue, faint */
-      border-radius: 6px;
     }
   </style>
 </head>

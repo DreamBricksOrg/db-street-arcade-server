@@ -39,5 +39,5 @@ test('configuração do jogo: schema de cada jogo e validação de faixa', async
   assert.equal(validateGameConfig(brick, { roundMs: 90_000, extra: 'livre' }), null, 'chaves fora do schema passam')
   assert.match(validateGameConfig(brick, { roundMs: 5_000 }), /mínimo 20 s/)
   assert.match(validateGameConfig(snake, { gameSpeed: 'rápido' }), /número/)
-  assert.match(validateGameConfig(snake, { debugPanel: 1 }), /ligado ou desligado/)
+  assert.match(validateGameConfig(gameConfigSchema(games, "tetris"), { garbage: 1 }), /ligado ou desligado/)
 })

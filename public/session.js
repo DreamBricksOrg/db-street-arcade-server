@@ -118,20 +118,7 @@ async function boot(sid) {
   })
 
   // 7. Init gamepad and wire inputs to WS (C9.3)
-  const log     = document.getElementById('input-log')
-  let logTimer  = null
-
-  const gp = initGamepad((input) => {
-    ws.send(input)
-
-    // Visual debug feedback (G8.2 verify)
-    if (log) {
-      log.textContent = `${input.action} → ${input.state}`
-      log.classList.add('show')
-      clearTimeout(logTimer)
-      logTimer = setTimeout(() => log.classList.remove('show'), 1200)
-    }
-  })
+  const gp = initGamepad((input) => ws.send(input))
 
 
   function destroyAll() {

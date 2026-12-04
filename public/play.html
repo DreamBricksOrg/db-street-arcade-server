@@ -205,23 +205,6 @@
       min-width: 44px; min-height: 44px; font-size: 18px; cursor: pointer;
     }
 
-    /* ── Input log (debug, hidden by default) ──────────────────────────── */
-    #input-log {
-      position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
-      background: rgba(255,255,255,0.8);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 4px 12px;
-      font-size: 11px; font-family: var(--font-mono); color: var(--text-secondary);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.5s;
-      white-space: nowrap;
-      z-index: 5;
-    }
-
-    #input-log.show { opacity: 1; }
-
     /* ── Safe area (notch support) ──────────────────────────────────────── */
     @supports (padding-bottom: env(safe-area-inset-bottom)) {
       #gamepad {
@@ -300,8 +283,6 @@
 
     </div><!-- #gamepad -->
 
-    <!-- Input debug log -->
-    <div id="input-log"></div>
   </div>
 
   <!-- Pede um toque para liberar o som quando o navegador não liberou sozinho -->

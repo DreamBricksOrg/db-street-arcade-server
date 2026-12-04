@@ -120,11 +120,10 @@ test('ajustes do jogo: formulário em vez de JSON, segundos na tela e o valor sa
   await edit.getByRole('button', { name: 'Salvar totem' }).click()
   await expect(edit.getByRole('alert')).toContainText('o máximo é 20')
   await speed.fill('8')
-  await edit.getByLabel('Mostrar painel de debug').selectOption('true')
   await edit.getByRole('button', { name: 'Salvar totem' }).click()
   await expect(page.locator('.db-toast').last()).toContainText('Totem atualizado')
   const saved = await (await request.get(`/api/totems/${totem._id}`, { headers: AUTH })).json()
-  expect(saved.gameConfig).toEqual({ gameSpeed: 8, debugPanel: true })
+  expect(saved.gameConfig).toEqual({ gameSpeed: 8 })
 })
 
 test('seções: evento, apelidos, usuários (entra com a conta nova) e atividade', async ({ page, browser }) => {

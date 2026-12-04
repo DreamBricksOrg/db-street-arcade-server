@@ -1,30 +1,40 @@
 // games/snake/public/game.js
+// Snake multiplayer para o Street Arcade: cada celular é uma cobra. Mesmo visual dos
+// outros jogos (fundo preto, placar desenhado no próprio canvas, faixa de recordes).
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-const scoreList = document.getElementById('scoreList');
-const connStatus = document.getElementById('connStatus');
-const debugLog = document.getElementById('debugLog');
-const rankList = document.getElementById('rankList');
 
+const W = 800, H = 660, FIELD_H = 600; // campo 800×600 + faixa de placar embaixo
+const ORANGE = '#ff5722';
 const GRID_SIZE = 20;
-const TILE_COUNT_X = canvas.width / GRID_SIZE;
-const TILE_COUNT_Y = canvas.height / GRID_SIZE;
+const TILE_COUNT_X = W / GRID_SIZE;
+const TILE_COUNT_Y = FIELD_H / GRID_SIZE;
+let scale = 1;
+
+function resize() {
+  const px = Math.min(2560, Math.max(800, Math.round(canvas.clientWidth * (window.devicePixelRatio || 1))));
+  canvas.width = px;
+  canvas.height = Math.round(px * H / W);
+  scale = px / W;
+}
+new ResizeObserver(resize).observe(canvas);
 
 // ── Config do jogo (defaults; sobrescrita pelo .env do server via /config) ──
 const CFG = {
   gameSpeed: 5,       // movimentos da cobra por segundo
   pointsPerFood: 10,  // pontos por comida
   boostMoves: 3,      // movimentos por frame segurando B
-  debugPanel: true,   // coluna de debug (conexão SSE + log de inputs) — controlada por SHOW_DEBUG_PANEL no .env
 };
 
-const PALETTE = ['#f38ba8', '#a6e3a1', '#89b4fa', '#f9e2af', '#cba6f7', '#fab387'];
+const PALETTE = [ORANGE, '#4ee1ff', '#7dff7a', '#ffd23f', '#ff7ad9', '#b79cff'];
 let colorIndex = 0;
 
 let players = {};
-// player format: { pid, color, path: [{x,y}], dir: {x,y}, pendingDir: {x,y}, score, alive, gameOver }
+// player format: { pid, color, path: [{x,y}], dir: {x,y}, pendingDir: {x,y}, score, alive, boosting }
 
-let currentTotemId = null; // learned from SSE 'init' handshake
+let hiScore = 0;       // melhor pontuação do totem (ranking)
+let lastScore = null;  // pontos de quem morreu por último
+let t = 0;
 // Anonymous animal names from player_join (nm), keyed by the 8-char pid.
 const names = {};
 let food = spawnFood();
@@ -51,13 +61,13 @@ function processPlayerMove(p, pid, pids) {
   // Checa se comeu a comida
   if (newHead.x === food.x && newHead.y === food.y) {
     p.score += CFG.pointsPerFood;
+    if (p.score > hiScore) hiScore = p.score;
     // som no celular do jogador (só no /embed; a ponte do totem físico ignora)
     fetch('cue', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cue: 'eat', pid }),
     }).catch(() => {});
     food = spawnFood();
-    updateScoreboard();
   } else {
     p.path.pop(); // Remove rastro se não comeu
   }
@@ -75,11 +85,11 @@ function processPlayerMove(p, pid, pids) {
 
     for (let i = 0; i < target.path.length; i++) {
       if (targetPid === pid && i === 0) continue; // ignora a propria cabeca
-      
+
       let segment = target.path[i];
       if (newHead.x === segment.x && newHead.y === segment.y) {
         die(p);
-        return; 
+        return;
       }
     }
   }
@@ -87,7 +97,7 @@ function processPlayerMove(p, pid, pids) {
 
 function updateGame() {
   let pids = Object.keys(players);
-  
+
   for (let pid of pids) {
     let p = players[pid];
     if (!p.alive) continue;
@@ -98,77 +108,58 @@ function updateGame() {
       if (!p.alive) break; // se morrer no meio do boost, interrompe
     }
   }
-
-  draw();
 }
 
 function die(player) {
   player.alive = false;
   player.path = [];
-  updateScoreboard();
+  lastScore = player.score;
 
   // Notifica o backend via proxy do server.js — encerra a sessão ativa do totem
-  console.log('[die] Calling /end-session for totem:', currentTotemId);
   fetch('end-session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pid: player.pid, score: player.score }),
-  }).catch(() => {}).finally(() => setTimeout(loadRanking, 800));
+  }).catch(() => {});
 }
 
-// ── Ranking de hoje (backend: /ranking, mesmo formato no embed e na ponte) ──
-function loadRanking() {
-  if (!rankList) return;
+// ── Melhor pontuação do totem (backend: /ranking, mesmo formato no embed e na ponte) ──
+function loadBest() {
   fetch('ranking', { cache: 'no-store' })
     .then(r => (r.ok ? r.json() : []))
-    .then(rows => {
-      rankList.replaceChildren();
-      if (!rows.length) {
-        const li = document.createElement('li');
-        li.className = 'rank-empty';
-        li.textContent = 'Ninguém pontuou hoje ainda.';
-        rankList.appendChild(li);
-        return;
-      }
-      for (const r of rows.slice(0, 10)) {
-        const li = document.createElement('li');
-        li.className = 'rank-item';
-        const pos = document.createElement('span'); pos.className = 'rank-pos'; pos.textContent = `${r.position}º`;
-        const name = document.createElement('span'); name.className = 'rank-name'; name.textContent = r.name;
-        const pts = document.createElement('span'); pts.className = 'rank-score'; pts.textContent = r.score;
-        li.append(pos, name, pts);
-        rankList.appendChild(li);
-      }
-    })
+    .then(rows => { if (rows[0]) hiScore = Math.max(hiScore, rows[0].score); })
     .catch(() => {});
 }
-loadRanking();
-setInterval(loadRanking, 30000);
+loadBest();
+setInterval(loadBest, 15000);
+
+// ── Desenho ─────────────────────────────────────────────────────────────────
+const mono = (w, size) => `${w} ${size}px "IBM Plex Mono", monospace`;
+const glow = (color, blur) => { ctx.shadowColor = color; ctx.shadowBlur = blur * scale; };
 
 function draw() {
-  // Limpa tela
-  ctx.fillStyle = '#11111b';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
 
-  // Desenha Comida
-  ctx.fillStyle = '#f38ba8'; // redish
-  ctx.shadowBlur = 10;
-  ctx.shadowColor = '#f38ba8';
+  // Comida
+  ctx.fillStyle = '#ff4d4d';
+  glow('#ff4d4d', 10);
   ctx.beginPath();
-  let radius = GRID_SIZE / 2;
+  const radius = GRID_SIZE / 2;
   ctx.arc(food.x * GRID_SIZE + radius, food.y * GRID_SIZE + radius, radius - 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.shadowBlur = 0;
 
-  // Desenha Cobras
-  Object.values(players).forEach(p => {
+  // Cobras
+  const list = Object.values(players);
+  list.forEach(p => {
     if (!p.alive) return;
-    
+
     // Efeito incandescente (Glow) se estiver dando boost
     if (p.boosting) {
-      ctx.shadowBlur = 15;
-      ctx.shadowColor = p.color;
-      ctx.fillStyle = '#ffffff'; // Fica mais brilhante/branco
+      glow(p.color, 15);
+      ctx.fillStyle = '#ffffff';
     } else {
       ctx.shadowBlur = 0;
       ctx.fillStyle = p.color;
@@ -178,152 +169,111 @@ function draw() {
       // Cabeça mais cheia, corpo ligeiramente menor
       const margin = index === 0 ? 0 : 2;
       ctx.fillRect(
-        part.x * GRID_SIZE + margin, 
-        part.y * GRID_SIZE + margin, 
-        GRID_SIZE - margin*2, 
-        GRID_SIZE - margin*2
+        part.x * GRID_SIZE + margin,
+        part.y * GRID_SIZE + margin,
+        GRID_SIZE - margin * 2,
+        GRID_SIZE - margin * 2
       );
     });
 
-    // Reset shadow pra não afetar outras cobras
-    ctx.shadowBlur = 0;
+    ctx.shadowBlur = 0; // não afeta as outras cobras
   });
-}
 
-function updateScoreboard() {
-  scoreList.innerHTML = '';
-  Object.values(players)
-    .sort((a,b) => b.score - a.score)
-    .forEach(p => {
-      const li = document.createElement('li');
-      li.className = 'score-item';
-      li.style.opacity = p.alive ? '1' : '0.4';
-      
-      // textContent: names come from editable lists — never HTML.
-      const dot = document.createElement('div');
-      dot.className = 'score-color';
-      dot.style.background = p.color;
-      dot.style.boxShadow = p.boosting ? `0 0 10px ${p.color}` : 'none';
-      const name = document.createElement('span');
-      name.textContent = names[p.pid] ?? p.pid.slice(0, 6);
-      const pts = document.createElement('span');
-      pts.style.marginLeft = 'auto';
-      pts.textContent = p.score;
-      li.append(dot, name, pts);
-      scoreList.appendChild(li);
-    });
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (!list.length) {
+    ctx.fillStyle = ORANGE; ctx.font = mono(600, 56);
+    ctx.fillText('SNAKE', W / 2, FIELD_H / 2 - 30);
+    if (Math.floor(t * 1.5) % 2 === 0) { ctx.fillStyle = '#fff'; ctx.font = mono(600, 18); ctx.fillText('ESCANEIE O QR CODE PARA JOGAR', W / 2, FIELD_H / 2 + 30); }
+  }
+
+  // Faixa de baixo: placar de cada jogador, melhor e última pontuação
+  ctx.strokeStyle = 'rgba(255,87,34,0.25)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, FIELD_H); ctx.lineTo(W, FIELD_H); ctx.stroke();
+
+  const ranked = [...list].sort((a, b) => b.score - a.score);
+  const slot = W / Math.max(1, Math.min(ranked.length, 6));
+  ctx.font = mono(600, 12); ctx.textAlign = 'left';
+  ranked.slice(0, 6).forEach((p, i) => {
+    ctx.globalAlpha = p.alive ? 1 : 0.4;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(i * slot + 14, FIELD_H + 12, 8, 8);
+    ctx.fillText((names[p.pid] ?? p.pid.slice(0, 6)).slice(0, 14), i * slot + 28, FIELD_H + 16);
+    ctx.fillStyle = '#fff'; ctx.fillText(String(p.score), i * slot + 28 + Math.min(14, (names[p.pid] ?? p.pid.slice(0, 6)).length) * 7.4 + 8, FIELD_H + 16);
+    ctx.globalAlpha = 1;
+  });
+
+  ctx.font = mono(500, 12);
+  const s5 = (v) => (v === null ? '—' : String(Math.floor(v)).padStart(5, '0'));
+  ctx.fillStyle = 'rgba(255,87,34,0.85)'; ctx.fillText('MELHOR PONTUAÇÃO', 14, H - 14);
+  ctx.fillStyle = '#fff'; ctx.fillText(s5(hiScore), 158, H - 14);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(s5(lastScore), W - 14, H - 14);
+  ctx.fillStyle = 'rgba(255,87,34,0.85)'; ctx.fillText('ÚLTIMA PONTUAÇÃO', W - 66, H - 14);
 }
 
 // ── Inicializar Novo Jogador ────────────────────────────────────────────────
 function addPlayer(pid) {
   const color = PALETTE[colorIndex % PALETTE.length];
   colorIndex++;
-  
+
   players[pid] = {
     pid, color,
     score: 0,
     alive: true,
     boosting: false,
     // Spawn seguro no centro com variação
-    path: [{ 
-      x: Math.floor(TILE_COUNT_X/2) + (Math.random()*4-2|0), 
-      y: Math.floor(TILE_COUNT_Y/2) + (Math.random()*4-2|0)
+    path: [{
+      x: Math.floor(TILE_COUNT_X / 2) + (Math.random() * 4 - 2 | 0),
+      y: Math.floor(TILE_COUNT_Y / 2) + (Math.random() * 4 - 2 | 0)
     }],
-    dir: {x: 1, y: 0},
-    pendingDir: {x: 1, y: 0}
+    dir: { x: 1, y: 0 },
+    pendingDir: { x: 1, y: 0 }
   };
-  updateScoreboard();
 }
 
 // ── SSE: Receber eventos UDP via Node.js Server ──────────────────────────────
 const evtSource = new EventSource('events');
 
-evtSource.onopen = function() {
-  connStatus.textContent = "SSE conectado";
-  connStatus.className = "conn-status conn-status--connected";
-};
-
-evtSource.onerror = function() {
-  connStatus.textContent = "SSE desconectado, tentando de novo…";
-  connStatus.className = "conn-status conn-status--error";
-};
-
-evtSource.onmessage = function(event) {
+evtSource.onmessage = function (event) {
   try {
     const data = JSON.parse(event.data);
-    if(data.type === 'connected') {
-      console.log('Conectado à ponte UDP/SSE!');
-      return;
-    }
-
-    // Handshake: o server.js envia o totemId assim que o browser conecta
-    if (data.type === 'init') {
-      currentTotemId = data.totemId;
-      console.log('[SSE] Handshake — totemId:', currentTotemId);
-      return;
-    }
+    if (data.type === 'connected' || data.type === 'init') return;
 
     // Jogadores entram e saem individualmente — nunca há reset de board.
     if (data.type === 'player_join') {
-      console.log('[SSE] player_join:', data.pid, data.nm ?? '');
-      if (data.tid) currentTotemId = data.tid;
-      if (data.nm) { names[data.pid] = data.nm; updateScoreboard(); }
+      if (data.nm) names[data.pid] = data.nm;
       return;
     }
 
     if (data.type === 'player_leave') {
-      console.log('[SSE] player_leave:', data.pid);
       delete players[data.pid];
-      updateScoreboard();
       return;
     }
 
-    // Add to debug log (skipped entirely when the debug column is disabled via .env)
-    if (CFG.debugPanel) {
-      const d = new Date();
-      const time = `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}:${d.getSeconds().toString().padStart(2,'0')}.${d.getMilliseconds().toString().padStart(3,'0')}`;
-      const logLine = document.createElement('div');
-      logLine.className = 'debug-log-line';
-      logLine.innerHTML = `<span class="debug-log-time">[${time}]</span> pid: <b>${data.pid?.slice(0,6)}</b> act: <b class="debug-log-value">${data.a}</b> s: <b>${data.s}</b>`;
-      debugLog.prepend(logLine);
-
-      // Limit log to max 30 items
-      if (debugLog.childNodes.length > 30) {
-        debugLog.removeChild(debugLog.lastChild);
-      }
-    }
-    
     // Formato Street Arcade: { sid, pid, a: "dpad_up", s: 1 }
     const { pid, a: action, s: state } = data;
-    
+
     if (!players[pid] && state === 1) {
       addPlayer(pid);
     }
-    
+
     const p = players[pid];
     if (!p) return;
 
     if (!p.alive) return;
 
     // Atualiza estado de boost
-    if (action === 'btn_B') {
-      const isBoostingNow = (state === 1);
-      if (p.boosting !== isBoostingNow) {
-        p.boosting = isBoostingNow;
-        updateScoreboard(); // Para dar o glow no placar tbm
-      }
-    }
+    if (action === 'btn_B') p.boosting = (state === 1);
 
     // Apenas atuar em press (state 1) para direção
     if (state === 1) {
       // Trada as direções evitando curva 180 (voltar pra trás)
-      if (action === 'dpad_up'    && p.dir.y !== 1)  p.pendingDir = {x: 0, y: -1};
-      if (action === 'dpad_down'  && p.dir.y !== -1) p.pendingDir = {x: 0, y: 1};
-      if (action === 'dpad_left'  && p.dir.x !== 1)  p.pendingDir = {x: -1, y: 0};
-      if (action === 'dpad_right' && p.dir.x !== -1) p.pendingDir = {x: 1, y: 0};
+      if (action === 'dpad_up'    && p.dir.y !== 1)  p.pendingDir = { x: 0, y: -1 };
+      if (action === 'dpad_down'  && p.dir.y !== -1) p.pendingDir = { x: 0, y: 1 };
+      if (action === 'dpad_left'  && p.dir.x !== 1)  p.pendingDir = { x: -1, y: 0 };
+      if (action === 'dpad_right' && p.dir.x !== -1) p.pendingDir = { x: 1, y: 0 };
     }
 
-  } catch(e) {
+  } catch (e) {
     console.warn('Erro ao parsear mensagem SSE', e);
   }
 };
@@ -336,16 +286,19 @@ function startLoop() {
   loopTimer = setInterval(updateGame, 1000 / CFG.gameSpeed);
 }
 
-function applyDebugPanelVisibility() {
-  const debugPanel = document.getElementById('debugPanel');
-  if (debugPanel) debugPanel.style.display = CFG.debugPanel ? '' : 'none';
+let last = performance.now();
+function frame(now) {
+  t += Math.min(0.05, (now - last) / 1000);
+  last = now;
+  draw();
+  requestAnimationFrame(frame);
 }
+requestAnimationFrame(frame);
 
 fetch('config')
   .then(r => r.json())
-  .then(cfg => { Object.assign(CFG, cfg); applyDebugPanelVisibility(); startLoop(); })
+  .then(cfg => { Object.assign(CFG, cfg); startLoop(); })
   .catch(() => {
     console.warn('[config] usando defaults (/config indisponível)');
-    applyDebugPanelVisibility();
     startLoop();
   });

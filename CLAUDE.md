@@ -269,7 +269,7 @@ Todas as rotas de fila (`queue/*`, `end-session`, `qr`) aceitam `?instance=<id>`
 | POST | `/embed/:totemId/:inst/cue` | `{ cue, pid? }` — som no celular: o backend repassa `{event:'cue'}` pelo WS e o celular toca (`public/audio/`). Sem `pid` = todos da instância. Equivalente do totem físico: `POST /api/totems/:id/cue` (`X-Totem-Key`, `playerId`) |
 | GET | `/embed/:totemId/:inst/queue-state` | HUD público: `{ sessions:[{pid,name,status}], queue:[{position}], maxPlayers, paused }` (sem IP/UA) |
 | GET | `/embed/:totemId/:inst/ranking` | Placar público do totem: `[{ position, name, score }]` |
-| GET | `/embed/:totemId/:inst/config` | `{ debugPanel: false, ...totem.gameConfig }` |
+| GET | `/embed/:totemId/:inst/config` | `totem.gameConfig` (ou `{}`) |
 | GET | `/embed/:totemId/:inst/*` | Estáticos de `games/<totem.game>/public` |
 
 Query do iframe: `showqr=false`, `qrpos=br|bl|tr|tl`, `qrmin=true`.

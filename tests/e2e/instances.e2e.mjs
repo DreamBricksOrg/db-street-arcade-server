@@ -135,7 +135,7 @@ await scenario('página da instância injeta o overlay; estáticos servidos; tra
   const js = await j('GET', `/embed/${tid}/pg1/game.js`)
   assert.equal(js.status, 200)
   const cfg = await j('GET', `/embed/${tid}/pg1/config`)
-  assert.equal(cfg.body.debugPanel, false)
+  assert.deepEqual(cfg.body, {})
   const trav = await j('GET', `/embed/${tid}/pg1/..%2F..%2F..%2Fpackage.json`)
   assert.notEqual(trav.status, 200, 'path traversal deve falhar')
   assert.doesNotMatch(trav.text, /"fastify"/)

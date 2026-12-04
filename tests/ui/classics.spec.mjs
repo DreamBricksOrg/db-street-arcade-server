@@ -65,3 +65,19 @@ test.describe('breakout', () => {
     expect(errors).toEqual([])
   })
 })
+
+test.describe('snake', () => {
+  let totem
+  test.beforeAll(async ({ request }) => { totem = await createTotem(request, { name: 'UI Snake', game: 'snake', maxPlayers: 2 }) })
+  test.afterAll(async ({ request }) => deleteTotem(request, totem._id))
+
+  test('é só o canvas em fundo preto: sem painel de debug, placar nem cabeçalho', async ({ page }) => {
+    const errors = []
+    page.on('pageerror', e => errors.push(e.message))
+    await page.goto(`/embed/${totem._id}?showqr=false`)
+    await expect.poll(() => drawn(page)).toBeGreaterThan(0)
+    expect(await page.locator('header, #sidePanel, #debugPanel, #debugLog').count()).toBe(0)
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(0, 0, 0)')
+    expect(errors).toEqual([])
+  })
+})

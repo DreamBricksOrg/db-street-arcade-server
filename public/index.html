@@ -275,6 +275,13 @@
           <input class="db-input db-mono" id="tf-url" type="text" placeholder="192.168.1.10:9001" maxlength="120" />
           <span class="db-hint">IP:porta ou URL:porta da máquina do jogo (UDP). Deixe vazio se for só web.</span>
         </div>
+        <div class="db-field" id="tf-controller-field" hidden>
+          <label class="db-label" for="tf-controller">Controle no celular</label>
+          <select class="db-select" id="tf-controller">
+            <option value="arcade">Botões (D-pad + A/B/X/Y)</option>
+            <option value="motion">Giroscópio (aponta e bate, como um Wii Remote)</option>
+          </select>
+        </div>
         <div class="form-grid">
           <div class="db-field">
             <label class="db-label" for="tf-max-players">Jogadores ao mesmo tempo</label>

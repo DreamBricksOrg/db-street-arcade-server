@@ -33,6 +33,8 @@ const formDuration   = $('tf-duration')
 const formMaxQueue   = $('tf-max-queue')
 const formGame       = $('tf-game')
 const formGameConfig = $('tf-game-config')
+const formController = $('tf-controller')
+const controllerField = $('tf-controller-field')
 const configBox      = $('tf-config')
 const configFields   = $('tf-config-fields')
 const configAdv      = $('tf-config-adv')
@@ -288,7 +290,7 @@ function buildTotemCard(totem) {
       <div class="totem__primary">
         ${web ? `<button class="db-btn db-btn--secondary db-btn--sm" type="button" data-action="embed">${icon('code')}Incorporar</button>` : ''}
         <button class="db-btn db-btn--secondary db-btn--sm" type="button" data-action="queue">${icon('list')}Fila</button>
-        <button class="db-btn db-btn--secondary db-btn--sm" type="button" data-action="pad">${icon('edit')}Controle</button>
+        ${totem.controller === 'motion' ? '' : `<button class="db-btn db-btn--secondary db-btn--sm" type="button" data-action="pad">${icon('edit')}Controle</button>`}
       </div>
       <div class="totem__tools">
         <button class="db-icon-btn" type="button" data-action="stats" data-tip="Histórico" aria-label="Histórico de ${name}"><svg><use href="#i-chart"/></svg></button>
@@ -783,6 +785,7 @@ function startEdit(totem) {
   formMaxPlayers.value = String(totem.maxPlayers ?? 2)
   formDuration.value   = String(totem.sessionDurationMs ?? 1800000)
   formMaxQueue.value   = totem.maxQueueSize != null ? String(totem.maxQueueSize) : ''
+  formController.value = totem.controller === 'motion' ? 'motion' : 'arcade'
   totemFormTitle.textContent = 'Editar totem'
   // The key only matters to a physical cabinet's bridge (games/*/server.js).
   keyField.hidden = !totem.ip && !totem.agent
@@ -800,6 +803,7 @@ function resetForm() {
   configBox.hidden = true
   configFields.replaceChildren()
   configAdv.open = false
+  controllerField.hidden = true
   formMaxPlayers.value = '2'
   formDuration.value   = '1800000'
   totemFormTitle.textContent = 'Novo totem'
@@ -852,7 +856,7 @@ totemForm.addEventListener('submit', async (e) => {
   // Totem Windows não tem jogo nem UDP; `agent` só vale na criação.
   const payload = windows
     ? { name, maxPlayers, sessionDurationMs, maxQueueSize, ...(wasEditing ? {} : { agent: true }) }
-    : { name, ip, udpPort, game, gameConfig, maxPlayers, sessionDurationMs, maxQueueSize }
+    : { name, ip, udpPort, game, gameConfig, maxPlayers, sessionDurationMs, maxQueueSize, controller: controllerField.hidden ? 'arcade' : formController.value }
 
   btnSaveTotem.disabled = true
   try {
@@ -881,11 +885,15 @@ async function loadConfigForm(game, current = null) {
   configFields.replaceChildren()
   formGameConfig.value = ''
   configBox.hidden = !game
+  controllerField.hidden = true
   if (!game) return
 
   const schema = await apiFetch(`/api/games/${encodeURIComponent(game)}/config-schema`).catch(() => null)
   if (formGame.value !== game) return   // the operator switched games meanwhile
   configSchema = schema
+  // Só jogos que declaram `controllers: ['motion']` oferecem o giroscópio.
+  controllerField.hidden = !schema?.controllers?.includes('motion')
+  if (controllerField.hidden) formController.value = 'arcade'
   const known = new Set((schema?.fields ?? []).map(f => f.key))
   const extra = Object.fromEntries(Object.entries(current ?? {}).filter(([k]) => !known.has(k)))
   formGameConfig.value = Object.keys(extra).length ? JSON.stringify(extra, null, 2) : ''

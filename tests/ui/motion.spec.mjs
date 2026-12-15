@@ -5,14 +5,20 @@ import { test, expect } from '@playwright/test'
 import { createTotem, deleteTotem, uniq } from './helpers.mjs'
 
 let totem
-test.beforeAll(async ({ request }) => { totem = await createTotem(request, { name: uniq('UI Motion'), ip: '127.0.0.1', udpPort: 19993, maxPlayers: 1 }) })
+test.beforeAll(async ({ request }) => { totem = await createTotem(request, { name: uniq('UI Motion'), ip: '127.0.0.1', udpPort: 19993, maxPlayers: 4 }) })
 test.afterAll(async ({ request }) => { await deleteTotem(request, totem._id) })
+
+// O Chromium sem celular nega a permissão de sensores; o teste a concede como o iOS faria.
+const grantSensors = (page) => page.addInitScript(() => {
+  for (const T of [window.DeviceOrientationEvent, window.DeviceMotionEvent]) if (T) T.requestPermission = async () => 'granted'
+})
 
 test('Começar liga o ponteiro: aim relativo à calibração, batida e botão A saem pelo WebSocket', async ({ page }) => {
   await page.route(/\/api\/sessions\/[^/]+$/, async (route) => {
     const res = await route.fetch()
     await route.fulfill({ response: res, json: { ...(await res.json()), controller: 'motion' } })
   })
+  await grantSensors(page)
   const sent = []
   page.on('websocket', (ws) => ws.on('framesent', (f) => { try { sent.push(JSON.parse(f.payload)) } catch { /* ping */ } }))
 
@@ -51,6 +57,7 @@ test('totem comum não mostra o controle de giroscópio', async ({ page }) => {
 })
 
 test('/play/motion-test: raquete e medidor reagem ao sensor, sem sessão', async ({ page }) => {
+  await grantSensors(page)
   await page.goto('/play/motion-test')
   await page.getByRole('button', { name: 'Começar' }).click()
   await page.evaluate(async () => {

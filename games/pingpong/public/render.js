@@ -9,9 +9,20 @@ export const project = (x, y, z) => {
   return { x: W / 2 + (x / depth) * F, y: HORIZON + ((CAM.y - y) / depth) * F, k: F / depth }
 }
 
-const sheet = new Image()
-sheet.src = 'assets/avatar-sheet.png'      // gerada pelo Higgsfield (scripts/gen-pingpong-art.py)
-const RECTS = { ready: [0, 250, 320, 560], forehand: [330, 270, 420, 540], backhand: [790, 260, 310, 550], win: [1100, 200, 436, 610] }
+let sheet = null                              // folha de poses sem o fundo branco (canvas)
+const raw = new Image()
+raw.onload = () => {                          // chroma key do branco: alpha cresce com o quanto o pixel foge do branco
+  const c = document.createElement('canvas'); c.width = raw.naturalWidth; c.height = raw.naturalHeight
+  const x = c.getContext('2d'); x.drawImage(raw, 0, 0)
+  const img = x.getImageData(0, 0, c.width, c.height), d = img.data
+  for (let i = 0; i < d.length; i += 4) d[i + 3] = Math.min(255, Math.max(0, (255 - Math.min(d[i], d[i + 1], d[i + 2]) - 12) * 8))
+  x.putImageData(img, 0, 0)
+  sheet = c
+}
+raw.src = 'assets/avatar.jpg'                  // gerada pelo Higgsfield (scripts/gen-pingpong-art.py)
+const arena = new Image()
+arena.src = 'assets/arena.jpg'          // fundo gerado pelo Higgsfield (1536×1152)
+const RECTS = { forehand: [0, 200, 445, 730], backhand: [445, 200, 360, 730], ready: [805, 200, 300, 730], win: [1135, 200, 300, 730] }
 
 const poly = (ctx, pts, fill) => {
   ctx.beginPath()
@@ -29,11 +40,10 @@ function paddle(ctx, pad, z, color) {
 
 function avatar(ctx, x, z, color, pose = 'ready') {   // sprite quando carregou; senão corpo + cabeça simples
   const b = project(x * 0.6, 0, z), s = b.k
-  if (sheet.complete && sheet.naturalWidth) {
-    const k = sheet.naturalWidth / 1536, [sx, sy, sw, sh] = RECTS[pose] ?? RECTS.ready   // recortes medidos na folha 1536×1152
-    const h = 1.25 * s, w = (h * sw) / sh
+  if (sheet) {
+    const k = sheet.width / 1536, [sx, sy, sw, sh] = RECTS[pose] ?? RECTS.ready   // recortes medidos na folha 1536×1152
+    const h = 1.3 * s, w = (h * sw) / sh
     ctx.save()
-    ctx.globalCompositeOperation = 'multiply'            // o branco do PNG some sobre o fundo claro
     ctx.drawImage(sheet, sx * k, sy * k, sw * k, sh * k, b.x - w / 2, b.y - h, w, h)
     ctx.restore()
     return
@@ -45,9 +55,15 @@ function avatar(ctx, x, z, color, pose = 'ready') {   // sprite quando carregou;
 }
 
 export function draw(ctx, m, ui = {}) {
-  const sky = ctx.createLinearGradient(0, 0, 0, H)
-  sky.addColorStop(0, '#1e3a8a'); sky.addColorStop(0.1, '#38bdf8'); sky.addColorStop(0.11, '#e2e8f0'); sky.addColorStop(1, '#94a3b8')
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H)
+  if (arena.complete && arena.naturalWidth) {                 // multidão/céu em cima, piso de madeira embaixo (sem as mesas da foto)
+    const k = arena.naturalWidth / 1536
+    ctx.drawImage(arena, 0, 0, 1536 * k, 640 * k, 0, 0, W, 215)
+    ctx.drawImage(arena, 0, 905 * k, 1536 * k, 247 * k, 0, 215, W, H - 215)
+  } else {
+    const sky = ctx.createLinearGradient(0, 0, 0, H)
+    sky.addColorStop(0, '#1e3a8a'); sky.addColorStop(0.1, '#38bdf8'); sky.addColorStop(0.11, '#e2e8f0'); sky.addColorStop(1, '#94a3b8')
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H)
+  }
 
   avatar(ctx, m.paddles[1].x, -1.5, '#16a34a', ui.pose)
   poly(ctx, [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], '#1d4ed8')               // tampo

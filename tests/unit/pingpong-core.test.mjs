@@ -1,6 +1,7 @@
 // tests/unit/pingpong-core.test.mjs — física, regras e IA do ping-pong.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { createLobby } from '../../games/pingpong/public/lobby.js'
 import { createMatch, step, swing, inReach, serverFor, createAi, paddleFromAim, HIT_Z } from '../../games/pingpong/public/core.js'
 
 const run = (m, seconds, dt = 1 / 60) => { const ev = []; for (let t = 0; t < seconds; t += dt) ev.push(...step(m, dt)); return ev }
@@ -94,3 +95,16 @@ test('IA devolve o rali e marca ponto contra um jogador parado', () => {
 })
 
 test('HIT_Z é o plano de batida', () => assert.equal(HIT_Z, 1.15))
+
+test('lobby: 2 assentos, 3º jogador fica de fora, sair libera, repetir pid não duplica', () => {
+  const l = createLobby()
+  assert.equal(l.join('aaaaaaaa', 'Ana'), 0)
+  assert.equal(l.join('aaaaaaaa'), 0)
+  assert.equal(l.join('bbbbbbbb', 'Beto'), 1)
+  assert.equal(l.join('cccccccc'), null)
+  assert.equal(l.humans(), 2)
+  assert.equal(l.leave('aaaaaaaa'), 0)
+  assert.equal(l.leave('zzzzzzzz'), -1)
+  assert.deepEqual([l.isHuman(0), l.isHuman(1)], [false, true])
+  assert.equal(l.join('cccccccc'), 0)
+})

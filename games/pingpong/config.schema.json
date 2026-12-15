@@ -1,0 +1,8 @@
+{
+  "title": "Ping-pong",
+  "controllers": ["motion"],
+  "fields": [
+    { "key": "winPoints", "label": "Pontos para vencer", "type": "number", "unit": "pontos", "min": 3, "max": 21, "step": 1, "default": 11, "help": "Vence quem chegar lá com 2 de vantagem." },
+    { "key": "aiLevel", "label": "Nível da IA (vaga sem jogador)", "type": "number", "unit": "0–1", "min": 0, "max": 1, "step": 0.1, "default": 0.5, "help": "0 = fraca, 1 = forte." }
+  ]
+}

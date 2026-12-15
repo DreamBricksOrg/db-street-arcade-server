@@ -29,6 +29,7 @@ test('Começar liga o ponteiro: aim relativo à calibração, batida e botão A 
 
   await page.getByRole('button', { name: 'Começar' }).click()
   await expect(page.locator('[data-mp="play"]')).toBeVisible()
+  await expect(page.locator('[data-mp="hint"]')).toContainText('Faça o movimento de bater na direção que quer rebater')
 
   // 1ª leitura = centro; depois gira 10° para a direita → x = 0,4 (alcance de 25°)
   await page.evaluate(async () => {

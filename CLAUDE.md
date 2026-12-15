@@ -294,7 +294,7 @@ Online = Redis `agent:online:{totemId}` (TTL 45 s). Offline: `join` → `423 "O 
 |------|--------|-----------|
 | `/ws/game` | `?sessionId=&playerId=` | Conexão do jogador ao jogo |
 
-**Controle por giroscópio** (`totem.controller = 'motion'`, copiado para `session.controller`; só jogo que declara `controllers: ['motion']` em `config.schema.json`): o celular manda `aim {x,y,r}` (−1…1, ~40/s, 60/s por socket) e `swing {p 0…1, d −1…1}` (≤8/s) + `btn_A|B`; o resto é recusado. Pacote ao jogo: `{ sid,pid,a:'aim',x,y,r,ts }` | `{ a:'swing',p,d }`. Plano: `docs/superpowers/specs/2026-12-15-controle-giroscopio-design.md` (fases 1–3 = backend, celular e seletor no painel prontos).
+**Controle por giroscópio** (`totem.controller = 'motion'`, copiado para `session.controller`; só jogo que declara `controllers: ['motion']` em `config.schema.json`): o celular manda `aim {x,y,r}` (−1…1, ~40/s, 60/s por socket) e `swing {p 0…1, d −1…1}` (≤8/s) + `btn_A|B`; o resto é recusado. Pacote ao jogo: `{ sid,pid,a:'aim',x,y,r,ts }` | `{ a:'swing',p,d }`. O ping-pong (`games/pingpong`) ignora o `aim`: o boneco corre sozinho até a bola e a batida (lado `d`, força `p` e o timing) decide a devolução, como no Wii. Plano: `docs/superpowers/specs/2026-12-15-controle-giroscopio-design.md` (fases 1–3 = backend, celular e seletor no painel prontos).
 
 **Heartbeat**: ping a cada 15s, encerra se sem pong em 30s. O `{type:'ping'}` JSON do cliente recebe `{type:'pong'}`.
 

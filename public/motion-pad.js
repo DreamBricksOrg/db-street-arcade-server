@@ -1,7 +1,8 @@
 // Controle por giroscópio no celular (totens com controller 'motion'): o celular é o Wii Remote.
 // Mesma assinatura do gamepad e do xbox-pad: initMotionPad(onInput) → { destroy }.
 //   aim   { action:'aim', x, y, r }      ~40/s, só quando muda (posição ABSOLUTA: pacote perdido não desvia)
-//   swing { action:'swing', p, d }       batida detectada aqui (motion-core.js)
+//                                        o ping-pong ignora (o boneco corre sozinho); fica para jogos de mira
+//   swing { action:'swing', p, d }       batida detectada aqui (motion-core.js): é o que o ping-pong usa
 //   btn_A | btn_B { action, state }
 // Sem sensor (desktop, permissão negada, HTTP): o mouse faz o ponteiro e o clique faz a batida.
 
@@ -19,7 +20,7 @@ const HTML = `
   </div>
   <div class="mp-play" data-mp="play" hidden>
     <div class="mp-aim" aria-hidden="true"><i data-mp="dot"></i></div>
-    <p class="mp-sub" data-mp="hint">Aponte para a tela e toque em Centralizar</p>
+    <p class="mp-sub" data-mp="hint">Não precisa apontar: o boneco vai sozinho até a bola. Faça o movimento de bater na direção que quer rebater.</p>
     <div class="mp-row">
       <button type="button" class="mp-btn" data-mp="center">Centralizar</button>
       <button type="button" class="mp-btn mp-btn--a" data-btn="btn_A" aria-label="A">A</button>
@@ -47,7 +48,7 @@ export function initMotionPad(onInput, root = document.getElementById('motion-pa
 
   const calibrate = () => {
     if (latest) aimer.calibrate(latest)
-    $('hint').textContent = 'Pronto! Agora é só jogar.'
+    $('hint').textContent = 'Pronto! Agora é só bater na hora em que a bola chega.'
     navigator.vibrate?.(15)
   }
 

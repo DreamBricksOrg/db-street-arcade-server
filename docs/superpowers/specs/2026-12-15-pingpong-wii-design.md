@@ -9,9 +9,13 @@ Sem ponte de totem físico na v1 (só iframe/`/embed`, como nave, tetris e break
 - **Partida:** melhor de 11 pontos, diferença de 2 (valores no `config.schema.json`).
 - **Visão:** mesa em perspectiva 2.5D no canvas (câmera atrás do jogador local, o oponente do outro lado).
   Cada jogador é uma cena: mesa, rede, raquete, bola, Mii.
-- **Controle:** `aim` move a raquete (x = lado, y = altura sobre a mesa). A **batida** (`swing`) só vale
-  quando a bola está no alcance da raquete: `p` vira força e efeito, `d` (lado do golpe) vira o spin lateral.
-  Sem batida, a raquete só bloqueia (devolve fraco).
+- **Controle (revisto: igual ao Wii):** o boneco **corre sozinho** até onde a bola vai cruzar o plano de
+  batida (`core.track`, o mesmo da IA). O celular só manda a **batida** (`swing {p, d}`; o `aim` é ignorado):
+  `d` (lado do golpe, em x de tela — os dois jogadores olham a mesma tela) escolhe para onde a bola vai, `p`
+  a velocidade/profundidade e o **timing** desvia: cedo puxa para a esquerda, tarde empurra para a direita;
+  no tempo certo ("Perfeito!") vai onde o golpe mandou e mais rápida. Janela: 240 ms antes a 200 ms depois do
+  instante perfeito (60 ms depois do plano, por causa da latência celular → SSE). Golpe fora da janela com a
+  bola perto (< 0,6 s) = furo, e não tenta de novo nesta bola (evita sacudir o celular sem parar).
 - **Saque:** quem saca toca A (`btn_A`) para lançar a bola e bate com a batida. B = "reiniciar mira" no jogo
   (o celular já tem Centralizar).
 - **Fim da partida:** `POST end-session {pid, score}` para cada jogador (score = pontos feitos ×10 + bônus

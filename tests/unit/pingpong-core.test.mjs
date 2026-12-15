@@ -2,14 +2,92 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createLobby } from '../../games/pingpong/public/lobby.js'
-import { createMatch, step, swing, inReach, serverFor, createAi, paddleFromAim, HIT_Z } from '../../games/pingpong/public/core.js'
+import { createMatch, step, swing, lateness, track, aimX, serverFor, createAi, HIT_Z, EARLY, LATE } from '../../games/pingpong/public/core.js'
 
 const run = (m, seconds, dt = 1 / 60) => { const ev = []; for (let t = 0; t < seconds; t += dt) ev.push(...step(m, dt)); return ev }
 
-test('aim vira posição da raquete (ponta para cima = mais alto), com limites', () => {
-  assert.deepEqual(paddleFromAim({ x: 0, y: 0 }), { x: 0, y: 0.3 })
-  assert.ok(paddleFromAim({ x: 0, y: -1 }).y > paddleFromAim({ x: 0, y: 1 }).y)
-  assert.equal(paddleFromAim({ x: 5, y: 9 }).x, 1.1)
+/** Saque do lado 0; o lado 1 corre sozinho (track) até a batida ficar `at` segundos atrasada. */
+function serveAndWait(at, { follow = true } = {}) {
+  const m = createMatch()
+  swing(m, 0, 0.5, 0)
+  for (let t = 0; t < 3 && m.phase === 'rally'; t += 1 / 240) {
+    if (follow) track(m, 1, 1 / 240)
+    step(m, 1 / 240)
+    const e = lateness(m, 1)
+    if (e !== null && e >= at) return m
+  }
+  throw new Error('a bola não chegou')
+}
+/** Onde a devolução quica (x). */
+const landX = (m) => { for (let t = 0; t < 3; t += 1 / 240) if (step(m, 1 / 240).some(e => e.t === 'bounce')) return m.ball.x; return NaN }
+
+test('alvo da devolução: o lado do golpe manda; cedo puxa para a esquerda, tarde para a direita', () => {
+  assert.equal(aimX(0, 0), 0)
+  assert.ok(aimX(1, 0) > 0.5 && aimX(-1, 0) < -0.5)
+  assert.ok(aimX(0, -1) < 0 && aimX(0, 1) > 0)
+  assert.ok(Math.abs(aimX(1, 0)) < 1, 'golpe no tempo para o lado ainda cai na mesa')
+  assert.ok(aimX(1, 1) > 1, 'tarde + golpe para a direita sai da mesa')
+})
+
+test('saque que chega antes do quadro sai da mão de quem saca (não de onde a bola parou)', () => {
+  const m = createMatch()
+  Object.assign(m.ball, { z: -2, y: -0.5 })                   // bola parada onde o ponto anterior acabou
+  swing(m, 0, 0.5, 0)
+  assert.equal(m.ball.z, 1)
+  assert.ok(m.ball.vz < 0)
+})
+
+test('o boneco vai sozinho até a bola e volta ao meio depois', () => {
+  const m = createMatch()
+  swing(m, 0, 0.5, 1)                                         // saque cruzado para a direita
+  for (let t = 0; t < 1.2 && lateness(m, 1) !== null && lateness(m, 1) < 0; t += 1 / 60) { track(m, 1, 1 / 60); step(m, 1 / 60) }
+  assert.ok(Math.abs(m.paddles[1].x - m.ball.x) < 0.1, `raquete ${m.paddles[1].x} × bola ${m.ball.x}`)
+  m.phase = 'point'; m.paddles[0].x = 0.8
+  for (let i = 0; i < 60; i++) track(m, 0, 1 / 60)
+  assert.equal(m.paddles[0].x, 0)
+})
+
+test('timing: no tempo vai reto; cedo cai à esquerda, tarde à direita', () => {
+  const perfect = serveAndWait(0); assert.equal(swing(perfect, 1, 0.5, 0), true)
+  const early = serveAndWait(-EARLY * 0.8); assert.equal(swing(early, 1, 0.5, 0), true)
+  const late = serveAndWait(LATE * 0.8); assert.equal(swing(late, 1, 0.5, 0), true)
+  assert.equal(perfect.lastShot.perfect, true)
+  assert.equal(early.lastShot.perfect, false)
+  const [xp, xe, xl] = [landX(perfect), landX(early), landX(late)]
+  assert.ok(Math.abs(xp) < 0.25, `perfeito ${xp}`)
+  assert.ok(xe < xp - 0.25 && xl > xp + 0.25, `cedo ${xe} · perfeito ${xp} · tarde ${xl}`)
+})
+
+test('batida perfeita é mais rápida que uma fora do tempo', () => {
+  const perfect = serveAndWait(0); swing(perfect, 1, 0.5, 0)
+  const late = serveAndWait(LATE * 0.8); swing(late, 1, 0.5, 0)
+  const flight = (m) => { for (let t = 0; t < 3; t += 1 / 240) if (step(m, 1 / 240).some(e => e.t === 'bounce')) return t; return NaN }
+  assert.ok(flight(perfect) < flight(late) - 0.05)
+})
+
+test('furo: golpe fora da janela com a bola perto não vale e trava as tentativas até a próxima bola', () => {
+  const m = serveAndWait(-EARLY - 0.1)
+  assert.equal(swing(m, 1, 0.5, 0), false)
+  while (lateness(m, 1) < 0) { track(m, 1, 1 / 240); step(m, 1 / 240) }
+  assert.equal(swing(m, 1, 0.5, 0), false, 'travado: não acerta nem no tempo certo')
+  const ev = run(m, 2)
+  assert.deepEqual(ev.filter(e => e.t === 'point').map(e => e.winner), [0])
+})
+
+test('golpe com a bola ainda longe (balançou o celular sem querer) não trava', () => {
+  const m = serveAndWait(-0.9)
+  assert.equal(swing(m, 1, 0.5, 0), false)
+  assert.deepEqual(m.whiff, [false, false])
+  while (lateness(m, 1) < 0) { track(m, 1, 1 / 240); step(m, 1 / 240) }
+  assert.equal(swing(m, 1, 0.5, 0), true)
+})
+
+test('sem correr até a bola (raquete longe) a batida não vale', () => {
+  const m = createMatch()
+  swing(m, 0, 0.5, 1)
+  m.paddles[1].x = -1
+  for (let t = 0; t < 2 && (lateness(m, 1) ?? -1) < 0; t += 1 / 240) step(m, 1 / 240)
+  assert.equal(swing(m, 1, 0.5, 0), false)
 })
 
 test('saque: só o sacador lança; a bola cruza a rede e quica no lado do oponente', () => {
@@ -20,26 +98,19 @@ test('saque: só o sacador lança; a bola cruza a rede e quica no lado do oponen
   assert.ok(ev.some(e => e.t === 'bounce' && e.side === 1), JSON.stringify(ev))
 })
 
-test('rali central: batida com a bola ao alcance devolve e quica no lado de quem saca', () => {
-  const m = createMatch()
-  swing(m, 0, 0.5, 0)
-  let hit = false
-  for (let t = 0; t < 4 && !hit; t += 1 / 60) {
-    step(m, 1 / 60)
-    if (m.phase !== 'rally') break
-    m.paddles[1].x = m.ball.x; m.paddles[1].y = Math.min(0.55, Math.max(0.08, m.ball.y))
-    if (inReach(m, 1)) hit = swing(m, 1, 0.5, 0)
-  }
-  assert.ok(hit, 'oponente alcançou a bola')
+test('rali: batida no tempo devolve e quica no lado de quem saca', () => {
+  const m = serveAndWait(0)
+  assert.equal(swing(m, 1, 0.5, 0), true)
   assert.equal(m.lastHitter, 1)
   const ev = run(m, 1.6)
   assert.ok(ev.some(e => e.t === 'bounce' && e.side === 0), JSON.stringify(ev))
 })
 
-test('fora do alcance a batida não vale; bola que passa batida sem resposta = ponto de quem bateu', () => {
+test('batida antes da bola vir não vale; bola que passa sem resposta = ponto de quem bateu', () => {
   const m = createMatch()
   swing(m, 0, 0.5, 0)
   assert.equal(swing(m, 1, 1, 0), false, 'bola ainda longe')
+  assert.equal(swing(m, 0, 1, 0), false, 'quem bateu não bate de novo')
   const ev = run(m, 4)
   const pt = ev.find(e => e.t === 'point')
   assert.deepEqual([pt?.winner, pt?.why], [0, 'missed'])

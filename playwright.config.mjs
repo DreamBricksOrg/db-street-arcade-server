@@ -21,8 +21,8 @@ export default defineConfig({
     locale: 'pt-BR',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: ['**/player.spec.mjs', '**/xbox.spec.mjs'] },
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: ['**/player.spec.mjs', '**/xbox.spec.mjs'] },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: ['**/player.spec.mjs', '**/xbox.spec.mjs', '**/motion.spec.mjs'] },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: ['**/player.spec.mjs', '**/xbox.spec.mjs', '**/motion.spec.mjs'] },
   ],
   webServer: {
     command: 'node src/server.js',

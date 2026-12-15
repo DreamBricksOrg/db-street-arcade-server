@@ -12,6 +12,7 @@
 import { ArcadeWsClient } from '/websocket-client.js'
 import { initGamepad }    from '/gamepad.js'
 import { initXboxPad }    from '/xbox-pad.js'
+import { initMotionPad }  from '/motion-pad.js'
 import { applySkin }      from '/pad-skin.js'
 import { getPlayer, setPlayer } from '/player-store.js'
 import { createAudio }          from '/audio/engine.js'
@@ -85,7 +86,7 @@ async function boot(sid) {
       if (r.ok) skin = (await r.json()).skin
     } catch { /* sem skin */ }
   }
-  if (session.controller !== 'xbox') applySkin(skin)
+  if (session.controller !== 'xbox' && session.controller !== 'motion') applySkin(skin)
 
   // 4. Transition to play screen
   $loading.style.display = 'none'
@@ -132,8 +133,10 @@ async function boot(sid) {
   // 7. Init gamepad and wire inputs to WS (C9.3)
   // Totem Windows: controle de Xbox completo no lugar do de 8 botões.
   const xbox = session.controller === 'xbox'
-  if (xbox) document.getElementById('gamepad').hidden = true
-  const gp = xbox ? initXboxPad((input) => ws.send(input)) : initGamepad((input) => ws.send(input))
+  const motion = session.controller === 'motion'
+  if (xbox || motion) document.getElementById('gamepad').hidden = true
+  const send = (input) => ws.send(input)
+  const gp = xbox ? initXboxPad(send) : motion ? initMotionPad(send) : initGamepad(send)
   if (xbox) applySkin(skin, 'xbox')   // depois do init: é ele que cria os botões
 
 
@@ -159,7 +162,7 @@ async function boot(sid) {
   function handleServerEvent(data) {
     const ev = data?.data
     if (ev?.event === 'session_ended') finish()
-    else if (ev?.event === 'cue') audio.cue(ev.cue)
+    else if (ev?.event === 'cue') { audio.cue(ev.cue); if (motion) navigator.vibrate?.(30) }   // acerto/ponto: o celular treme
   }
 }
 

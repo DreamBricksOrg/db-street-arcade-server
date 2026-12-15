@@ -29,6 +29,9 @@ async function staticPlugin(fastify) {
     return reply.sendFile('totem-entry.html')
   })
 
+  // Página de teste do controle por giroscópio (calibrar no aparelho, sem jogo nem sessão).
+  fastify.get('/play/motion-test', async (_request, reply) => reply.sendFile('motion-test.html'))
+
   // ── GET /play/:sessionId ───────────────────────────────────────────────────
   // Serves play.html for every /play/<uuid> path.
   // The sessionId is already in the URL — the frontend JS reads it via location.pathname.

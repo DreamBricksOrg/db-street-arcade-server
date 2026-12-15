@@ -112,6 +112,7 @@ public/
 ├── player-store.js                # playerId com validade (localStorage 10 min) p/ fila e controle
 ├── play.html / session.js         # Gamepad do jogador
 ├── gamepad.js                     # Handler de touch multi-touch
+├── motion-test.html               # /play/motion-test: raquete e medidor de batida para calibrar o giroscópio no aparelho
 ├── motion-core.js / motion-pad.js / motion-pad.css  # Controle por giroscópio: ponteiro (aim), batida (swing), Começar/Centralizar, fallback mouse; lógica pura testada em tests/unit
 ├── audio/engine.js + profiles.js  # Som no celular: música em loop + efeitos (WebAudio, sem arquivos); perfil por jogo, cues do jogo
 ├── totem-entry.html / totem-entry.js  # Tela de fila do totem (aceita ?instance=)

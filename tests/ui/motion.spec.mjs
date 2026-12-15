@@ -49,3 +49,17 @@ test('totem comum não mostra o controle de giroscópio', async ({ page }) => {
   await expect(page.locator('#gamepad')).toBeVisible()
   await expect(page.locator('#motion-pad')).toBeHidden()
 })
+
+test('/play/motion-test: raquete e medidor reagem ao sensor, sem sessão', async ({ page }) => {
+  await page.goto('/play/motion-test')
+  await page.getByRole('button', { name: 'Começar' }).click()
+  await page.evaluate(async () => {
+    const ori = (alpha) => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { alpha, beta: 0, gamma: 0 }))
+    ori(100)
+    for (let i = 0; i < 25; i++) { ori(90); await new Promise(r => setTimeout(r, 10)) }
+    const mot = (x) => window.dispatchEvent(Object.assign(new Event('devicemotion'), { acceleration: { x, y: 0, z: 0 } }))
+    for (const [x, wait] of [[0, 20], [20, 30], [30, 30], [18, 40], [5, 40], [0, 0]]) { mot(x); await new Promise(r => setTimeout(r, wait)) }
+  })
+  await expect(page.locator('#info')).toContainText('aim x=0.4')
+  await expect(page.locator('#info')).toContainText('força')
+})

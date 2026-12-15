@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Teste do controle por giroscópio</title>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/motion-pad.css">
+  <style>
+    body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; font-family: var(--font-sans, system-ui); background: #fff; color: var(--text-primary, #0f172a); }
+    #stage { position: relative; height: 34dvh; margin: 12px; border-radius: 16px; background: #e2e8f0; overflow: hidden; }
+    #paddle { position: absolute; left: 50%; top: 50%; width: 64px; height: 88px; margin: -44px 0 0 -32px; border-radius: 50% 50% 40% 40%; background: #ef4444; border: 4px solid #7f1d1d; transition: transform 0.03s; }
+    #bar { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 14px; border-radius: 7px; background: #cbd5e1; overflow: hidden; }
+    #bar i { display: block; height: 100%; width: 0; background: #16a34a; transition: width 0.05s; }
+    #info { margin: 0 12px; font: 13px/1.5 var(--font-mono, monospace); }
+    #motion-pad { flex: 1; }
+  </style>
+</head>
+<body>
+  <div id="stage"><div id="paddle"></div><div id="bar"><i></i></div></div>
+  <p id="info">aim x=0 y=0 r=0 · última batida: —</p>
+  <div id="motion-pad" hidden></div>
+  <script type="module">
+    import { initMotionPad } from '/motion-pad.js'
+    const paddle = document.getElementById('paddle'), stage = document.getElementById('stage')
+    const bar = document.querySelector('#bar i'), info = document.getElementById('info')
+    let aim = { x: 0, y: 0, r: 0 }, swing = null
+    const draw = () => { info.textContent = `aim x=${aim.x} y=${aim.y} r=${aim.r} · última batida: ${swing ? `força ${swing.p}, lado ${swing.d}` : '—'}` }
+    initMotionPad((m) => {
+      if (m.action === 'aim') {
+        aim = { x: m.x, y: m.y, r: m.r }
+        const w = stage.clientWidth / 2 - 40, h = stage.clientHeight / 2 - 50
+        paddle.style.transform = `translate(${m.x * w}px, ${m.y * h}px) rotate(${m.r * 45}deg)`
+      } else if (m.action === 'swing') {
+        swing = m
+        bar.style.width = `${m.p * 100}%`
+        setTimeout(() => { bar.style.width = '0' }, 600)
+        navigator.vibrate?.(30)
+      }
+      draw()
+    })
+  </script>
+</body>
+</html>

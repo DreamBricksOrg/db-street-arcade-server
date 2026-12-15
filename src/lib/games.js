@@ -44,6 +44,20 @@ export function gameConfigSchema(gamesDir, name) {
 }
 
 /**
+ * Controles que o jogo aceita (`controllers` em games/<jogo>/config.schema.json).
+ * Sem a chave = só 'arcade' (os 8 botões).
+ */
+export function gameControllers(gamesDir, name) {
+  try {
+    const schema = JSON.parse(fs.readFileSync(path.join(gamesDir, name, 'config.schema.json'), 'utf8'))
+    const list = Array.isArray(schema?.controllers) ? schema.controllers.filter((c) => c === 'arcade' || c === 'motion') : []
+    return list.length ? list : ['arcade']
+  } catch {
+    return ['arcade']
+  }
+}
+
+/**
  * Checks the fields a schema knows (stored units); other keys pass through
  * untouched (advanced JSON). @returns {string|null} pt-BR error
  */

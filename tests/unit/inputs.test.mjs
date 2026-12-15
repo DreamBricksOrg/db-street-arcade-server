@@ -49,3 +49,29 @@ test('analógicos: faixa, tipo e arredondamento a 2 casas', () => {
   ]) assert.equal(classifyMessage(bad, x).kind, 'invalid', bad)
   assert.equal(classifyMessage('{"action":"stick_L","x":1e999,"y":0}', x).kind, 'invalid', 'Infinity vira null no JSON')
 })
+
+test('giroscópio: aim e swing só no perfil motion; faixa e arredondamento', () => {
+  const m = { profile: 'motion' }
+  assert.equal(classifyMessage('{"action":"aim","x":0,"y":0,"r":0}').reason, 'unknown action', 'arcade não aceita')
+  assert.deepEqual(classifyMessage('{"action":"aim","x":0.12345,"y":-1,"r":0.5}', m), { kind: 'analog', action: 'aim', x: 0.12, y: -1, r: 0.5 })
+  assert.deepEqual(classifyMessage('{"action":"swing","p":0.876,"d":-1}', m), { kind: 'swing', action: 'swing', p: 0.88, d: -1 })
+  for (const bad of [
+    '{"action":"aim","x":1.1,"y":0,"r":0}', '{"action":"aim","x":0,"y":0}', '{"action":"aim","x":"0","y":0,"r":0}',
+    '{"action":"swing","p":-0.1,"d":0}', '{"action":"swing","p":1.1,"d":0}', '{"action":"swing","p":1}',
+  ]) assert.equal(classifyMessage(bad, m).kind, 'invalid', bad)
+})
+
+test('giroscópio: só A/B de botão; sem dpad, X/Y nem Xbox', () => {
+  const m = { profile: 'motion' }
+  assert.equal(classifyMessage('{"action":"btn_A","state":"pressed"}', m).kind, 'input')
+  assert.equal(classifyMessage('{"action":"btn_B","state":"released"}', m).kind, 'input')
+  for (const a of ['dpad_up', 'btn_X', 'btn_LB', 'stick_L']) {
+    assert.equal(classifyMessage(`{"action":"${a}","state":"pressed","x":0,"y":0}`, m).kind, 'invalid', a)
+  }
+})
+
+test('profile explícito vale mais que extended; extended continua sendo xbox', () => {
+  assert.equal(classifyMessage('{"action":"btn_LB","state":"pressed"}', { extended: true }).kind, 'input')
+  assert.equal(classifyMessage('{"action":"btn_LB","state":"pressed"}', { profile: 'xbox' }).kind, 'input')
+  assert.equal(classifyMessage('{"action":"btn_LB","state":"pressed"}', { profile: 'arcade' }).kind, 'invalid')
+})

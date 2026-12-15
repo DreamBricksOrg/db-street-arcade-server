@@ -8,7 +8,7 @@
 // a Windows totem (`agent`): the game runs on a PC and an agent feeds it virtual Xbox pads.
 
 import { TotemRepository } from './totem.repository.js'
-import { isKnownGame, gameConfigSchema, validateGameConfig } from '../../lib/games.js'
+import { isKnownGame, gameConfigSchema, gameControllers, validateGameConfig } from '../../lib/games.js'
 import { queueKey }        from '../../lib/channels.js'
 import { env }             from '../../config/env.js'
 import { createLogger }    from '../../lib/logger.js'
@@ -66,6 +66,18 @@ function validate(fields, { creating }) {
   if (patch.gameConfig && game) {
     const problem = validateGameConfig(gameConfigSchema(env.gamesDir, game), patch.gameConfig)
     if (problem) return { ok: false, error: problem }
+  }
+
+  // Controle do celular: totem Windows é sempre Xbox; totem web/físico escolhe, se o jogo aceitar.
+  if (fields.controller !== undefined) {
+    if (fields.controller !== 'arcade' && fields.controller !== 'motion') return { ok: false, error: "controller deve ser 'arcade' ou 'motion'" }
+    if ((creating ? fields.agent : fields.currentAgent) && fields.controller !== 'xbox') {
+      return { ok: false, error: 'O totem Windows usa sempre o controle de Xbox' }
+    }
+    if (fields.controller === 'motion' && !(game && gameControllers(env.gamesDir, game).includes('motion'))) {
+      return { ok: false, error: 'Este jogo não aceita o controle por giroscópio' }
+    }
+    patch.controller = fields.controller
   }
 
   if (fields.maxPlayers !== undefined && fields.maxPlayers !== null) {
@@ -137,6 +149,10 @@ export class TotemService {
     if (!v.ok) return v
     const next = { ...exists, ...v.patch }
     if (!next.ip && !next.game && !next.agent) return { ok: false, error: 'Set a game (embed) and/or an ip + udpPort (physical totem)' }
+    // Trocar de jogo não pode deixar um controle que o novo jogo não entende.
+    if (next.controller === 'motion' && !(next.game && gameControllers(env.gamesDir, next.game).includes('motion'))) {
+      return { ok: false, error: 'Este jogo não aceita o controle por giroscópio' }
+    }
 
     await this.repo.update(id, v.patch)
     log.info({ totemId: id }, 'Totem updated')

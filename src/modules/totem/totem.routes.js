@@ -40,6 +40,7 @@ const totemBodyProps = {
   sessionDurationMs: { type: 'number' },
   maxQueueSize:      { type: 'number', nullable: true },
   agent:             { type: 'boolean' },   // só na criação: totem Windows
+  controller:        { type: 'string', enum: ['arcade', 'motion'] },   // controle no celular (jogo precisa aceitar)
 }
 
 const totemResponseProps = {

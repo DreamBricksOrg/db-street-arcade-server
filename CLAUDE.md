@@ -292,6 +292,8 @@ Online = Redis `agent:online:{totemId}` (TTL 45 s). Offline: `join` → `423 "O 
 |------|--------|-----------|
 | `/ws/game` | `?sessionId=&playerId=` | Conexão do jogador ao jogo |
 
+**Controle por giroscópio** (`totem.controller = 'motion'`, copiado para `session.controller`; só jogo que declara `controllers: ['motion']` em `config.schema.json`): o celular manda `aim {x,y,r}` (−1…1, ~40/s, 60/s por socket) e `swing {p 0…1, d −1…1}` (≤8/s) + `btn_A|B`; o resto é recusado. Pacote ao jogo: `{ sid,pid,a:'aim',x,y,r,ts }` | `{ a:'swing',p,d }`. Plano: `docs/superpowers/specs/2026-12-15-controle-giroscopio-design.md` (fase 1 = backend; celular/painel nas fases 2–3).
+
 **Heartbeat**: ping a cada 15s, encerra se sem pong em 30s. O `{type:'ping'}` JSON do cliente recebe `{type:'pong'}`.
 
 **Validação** (`src/lib/inputs.js`): só as 8 ações do gamepad (`dpad_up|down|left|right`, `btn_A|B|X|Y`) com `pressed|released`; 30 inputs/s por socket (rajadas de 40). Mais de 200 mensagens recusadas em 10 s fecha o socket (1008).

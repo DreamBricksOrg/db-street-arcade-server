@@ -518,6 +518,7 @@ export class TotemQueueService {
       site,
       nickname,
       transport: totem.agent ? 'agent' : null,
+      controller: totem.controller ?? null,
     })
     await this.cache.set(session)
     await this._publishQueueEvent(totemId, instanceId)

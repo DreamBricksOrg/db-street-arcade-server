@@ -52,7 +52,7 @@ function draw() {
   requestAnimationFrame(draw)
 }
 
-function status() {
+function showStatus() {
   const on = live.size > 0
   $('status').classList.toggle('on', on)
   $('status-text').textContent = on ? `${names[current] || current || 'celular'} conectado` : 'aguardando celular…'
@@ -68,16 +68,16 @@ const es = new EventSource('events')
 es.onmessage = (ev) => {
   let d; try { d = JSON.parse(ev.data) } catch { return }
   if (d.type === 'player_join') {
-    live.add(d.pid); if (d.nm) names[d.pid] = d.nm; current ??= d.pid; status()
+    live.add(d.pid); if (d.nm) names[d.pid] = d.nm; current ??= d.pid; showStatus()
   } else if (d.type === 'player_leave') {
-    live.delete(d.pid); if (current === d.pid) current = [...live][0] ?? null; status()
+    live.delete(d.pid); if (current === d.pid) current = [...live][0] ?? null; showStatus()
   } else if (d.a === 'aim' && [d.x, d.y, d.r].every(Number.isFinite)) {
     current = d.pid; live.add(d.pid)
     // x: direita +1 ↔ alpha cai; y: baixo +1 ↔ beta cai; r: pulso à direita +1 ↔ gamma sobe
     latest = { a: -d.x * HALF_RANGE_DEG, b: -d.y * HALF_RANGE_DEG, g: d.r * ROLL_RANGE_DEG }
-    status()
+    showStatus()
   }
 }
 
-status()
+showStatus()
 draw()

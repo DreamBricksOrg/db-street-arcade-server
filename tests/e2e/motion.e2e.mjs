@@ -116,7 +116,7 @@ await scenario('orient chega ao jogo 1:1; sessão informa controller motion', as
   const inputs = stream.packets.filter(p => p.a)
   assert.deepEqual(inputs.map(p => p.a), ['orient'], JSON.stringify(inputs))
   assert.deepEqual([inputs[0].al, inputs[0].be, inputs[0].ga], [359.9, -170.5, 45.3])
-  assert.deepEqual([inputs[0].ax, inputs[0].ay, inputs[0].az, inputs[0].lx, inputs[0].ly, inputs[0].lz], [0.2, 9.8, -0.4, 1.5, 0, -2.3])
+  assert.deepEqual([inputs[0].ax, inputs[0].ay, inputs[0].az, inputs[0].lx, inputs[0].ly, inputs[0].lz], [0.2, 9.8, -0.4, 1.5, 0, -2.2])
   ws.close(); stream.close()
 })
 

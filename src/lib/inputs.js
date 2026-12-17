@@ -16,18 +16,17 @@ export const XBOX_ACTIONS = new Set(['btn_LB', 'btn_RB', 'btn_L3', 'btn_R3', 'bt
 export const STICKS   = new Set(['stick_L', 'stick_R'])   // { x, y } em −1…1 (y positivo = para baixo)
 export const TRIGGERS = new Set(['trig_L', 'trig_R'])     // { value } em 0…1
 
-// Controle por giroscópio (controller 'motion'): o celular é o Wii Remote.
-//   aim   { x, y, r }  ponteiro absoluto relativo à calibração, −1…1 (x = giro, y = tom, r = rolagem do pulso)
-//   swing { p, d }     batida detectada no celular: p = força 0…1, d = lado −1 (revés) … +1 (forehand)
-export const MOTION_ACTIONS = new Set(['btn_A', 'btn_B'])
+// Controle por giroscópio (controller 'motion'): o celular só repassa a orientação, sem calibrar nem cortar.
+//   orient { al, be, ga }  ângulos do DeviceOrientationEvent em graus: alpha 0…360, beta −180…180, gamma −180…180
 
 const round2 = (n) => Math.round(n * 100) / 100
+const round1 = (n) => Math.round(n * 10) / 10
 const inRange = (n, min, max) => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max
 
 /**
  * `profile` diz o que o celular pode mandar: 'arcade' (8 botões), 'xbox' (botões extras e
- * analógicos, sessão de agente Windows) ou 'motion' (aim/swing + A/B). `extended: true` = 'xbox'.
- * @returns {{ kind: 'input', action, state } | { kind: 'analog', action, x?, y?, r?, v? } | { kind: 'swing', action, p, d } | { kind: 'ping' } | { kind: 'invalid', reason }}
+ * analógicos, sessão de agente Windows) ou 'motion' (só orient). `extended: true` = 'xbox'.
+ * @returns {{ kind: 'input', action, state } | { kind: 'analog', action, x?, y?, v?, al?, be?, ga? } | { kind: 'ping' } | { kind: 'invalid', reason }}
  */
 export function classifyMessage(raw, { extended = false, profile = extended ? 'xbox' : 'arcade' } = {}) {
   let msg
@@ -35,17 +34,9 @@ export function classifyMessage(raw, { extended = false, profile = extended ? 'x
   if (!msg || typeof msg !== 'object') return { kind: 'invalid', reason: 'not an object' }
   if (msg.type === 'ping') return { kind: 'ping' }
   if (profile === 'motion') {
-    if (msg.action === 'aim') {
-      if (!inRange(msg.x, -1, 1) || !inRange(msg.y, -1, 1) || !inRange(msg.r, -1, 1)) return { kind: 'invalid', reason: 'bad aim value' }
-      return { kind: 'analog', action: 'aim', x: round2(msg.x), y: round2(msg.y), r: round2(msg.r) }
-    }
-    if (msg.action === 'swing') {
-      if (!inRange(msg.p, 0, 1) || !inRange(msg.d, -1, 1)) return { kind: 'invalid', reason: 'bad swing value' }
-      return { kind: 'swing', action: 'swing', p: round2(msg.p), d: round2(msg.d) }
-    }
-    if (!MOTION_ACTIONS.has(msg.action)) return { kind: 'invalid', reason: 'unknown action' }
-    if (!STATES.has(msg.state)) return { kind: 'invalid', reason: 'unknown state' }
-    return { kind: 'input', action: msg.action, state: msg.state }
+    if (msg.action !== 'orient') return { kind: 'invalid', reason: 'unknown action' }
+    if (!inRange(msg.al, 0, 360) || !inRange(msg.be, -180, 180) || !inRange(msg.ga, -180, 180)) return { kind: 'invalid', reason: 'bad orient value' }
+    return { kind: 'analog', action: 'orient', al: round1(msg.al), be: round1(msg.be), ga: round1(msg.ga) }
   }
   const extended_ = profile === 'xbox'
   if (extended_ && STICKS.has(msg.action)) {

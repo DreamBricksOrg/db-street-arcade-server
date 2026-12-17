@@ -50,22 +50,19 @@ test('analógicos: faixa, tipo e arredondamento a 2 casas', () => {
   assert.equal(classifyMessage('{"action":"stick_L","x":1e999,"y":0}', x).kind, 'invalid', 'Infinity vira null no JSON')
 })
 
-test('giroscópio: aim e swing só no perfil motion; faixa e arredondamento', () => {
+test('giroscópio: orient só no perfil motion; faixa e arredondamento', () => {
   const m = { profile: 'motion' }
-  assert.equal(classifyMessage('{"action":"aim","x":0,"y":0,"r":0}').reason, 'unknown action', 'arcade não aceita')
-  assert.deepEqual(classifyMessage('{"action":"aim","x":0.12345,"y":-1,"r":0.5}', m), { kind: 'analog', action: 'aim', x: 0.12, y: -1, r: 0.5 })
-  assert.deepEqual(classifyMessage('{"action":"swing","p":0.876,"d":-1}', m), { kind: 'swing', action: 'swing', p: 0.88, d: -1 })
+  assert.equal(classifyMessage('{"action":"orient","al":0,"be":0,"ga":0}').reason, 'unknown action', 'arcade não aceita')
+  assert.deepEqual(classifyMessage('{"action":"orient","al":359.96,"be":-179.123,"ga":12.34}', m), { kind: 'analog', action: 'orient', al: 360, be: -179.1, ga: 12.3 })
   for (const bad of [
-    '{"action":"aim","x":1.1,"y":0,"r":0}', '{"action":"aim","x":0,"y":0}', '{"action":"aim","x":"0","y":0,"r":0}',
-    '{"action":"swing","p":-0.1,"d":0}', '{"action":"swing","p":1.1,"d":0}', '{"action":"swing","p":1}',
+    '{"action":"orient","al":361,"be":0,"ga":0}', '{"action":"orient","al":-1,"be":0,"ga":0}', '{"action":"orient","al":0,"be":181,"ga":0}',
+    '{"action":"orient","al":0,"be":0}', '{"action":"orient","al":"0","be":0,"ga":0}',
   ]) assert.equal(classifyMessage(bad, m).kind, 'invalid', bad)
 })
 
-test('giroscópio: só A/B de botão; sem dpad, X/Y nem Xbox', () => {
+test('giroscópio: nada além de orient (sem botões, dpad nem Xbox)', () => {
   const m = { profile: 'motion' }
-  assert.equal(classifyMessage('{"action":"btn_A","state":"pressed"}', m).kind, 'input')
-  assert.equal(classifyMessage('{"action":"btn_B","state":"released"}', m).kind, 'input')
-  for (const a of ['dpad_up', 'btn_X', 'btn_LB', 'stick_L']) {
+  for (const a of ['btn_A', 'dpad_up', 'btn_X', 'btn_LB', 'stick_L', 'aim', 'swing']) {
     assert.equal(classifyMessage(`{"action":"${a}","state":"pressed","x":0,"y":0}`, m).kind, 'invalid', a)
   }
 })

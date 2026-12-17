@@ -1,5 +1,5 @@
 // tests/e2e/motion.e2e.mjs
-// Controle por giroscópio (controller 'motion'): o celular manda aim/swing pelo WebSocket e o
+// Controle por giroscópio (controller 'motion'): o celular manda orient (ângulos reais) pelo WebSocket e o
 // jogo do iframe recebe pacotes compactos pelo SSE. Usa um jogo de teste em tests/fixtures/games.
 // Run: npm run test:e2e   (requer MongoDB + Redis locais)
 
@@ -94,7 +94,7 @@ await scenario('totem escolhe o controle; só vale se o jogo aceita; Windows con
   assert.equal(win.status, 400)
 })
 
-await scenario('aim e swing chegam ao jogo; sessão informa controller motion', async () => {
+await scenario('orient chega ao jogo 1:1; sessão informa controller motion', async () => {
   const t = await makeTotem({ controller: 'motion' })
   assert.equal((await fetch(`${BASE}/embed/${t._id}/mo1/`)).status, 200)   // registra a instância
   const stream = await openStream(t._id, 'mo1')
@@ -106,31 +106,27 @@ await scenario('aim e swing chegam ao jogo; sessão informa controller motion', 
   const ws = await wsConnect(pj.body.sessionId, 'e2e_mo1')
   await sleep(300)
   for (const m of [
-    { action: 'aim', x: 0.12345, y: -0.5, r: 0.2 },
-    { action: 'swing', p: 0.8, d: -1 },
-    { action: 'btn_A', state: 'pressed' },
-    { action: 'aim', x: 2, y: 0, r: 0 },            // fora da faixa
-    { action: 'dpad_up', state: 'pressed' },        // arcade não vale no motion
-    { action: 'swing', p: 1.5, d: 0 },              // força inválida
+    { action: 'orient', al: 359.94, be: -170.5, ga: 45.25 },
+    { action: 'btn_A', state: 'pressed' },            // botões não existem no motion
+    { action: 'orient', al: 400, be: 0, ga: 0 },       // fora da faixa
+    { action: 'dpad_up', state: 'pressed' },           // arcade não vale no motion
+    { action: 'aim', x: 0, y: 0, r: 0 },               // protocolo antigo
   ]) ws.send(JSON.stringify(m))
   await sleep(500)
   const inputs = stream.packets.filter(p => p.a)
-  assert.deepEqual(inputs.map(p => p.a), ['aim', 'swing', 'btn_A'], JSON.stringify(inputs))
-  assert.deepEqual([inputs[0].x, inputs[0].y, inputs[0].r], [0.12, -0.5, 0.2])
-  assert.deepEqual([inputs[1].p, inputs[1].d], [0.8, -1])
-  assert.equal(inputs[2].s, 1)
+  assert.deepEqual(inputs.map(p => p.a), ['orient'], JSON.stringify(inputs))
+  assert.deepEqual([inputs[0].al, inputs[0].be, inputs[0].ga], [359.9, -170.5, 45.3])
   ws.close(); stream.close()
 })
 
-await scenario('totem arcade não aceita aim/swing', async () => {
+await scenario('totem arcade não aceita orient', async () => {
   const t = await makeTotem()
   await fetch(`${BASE}/embed/${t._id}/ar1/`)
   const stream = await openStream(t._id, 'ar1')
   const pj = await j('POST', `/api/totems/${t._id}/queue/join?instance=ar1`, { playerId: 'e2e_ar1' })
   const ws = await wsConnect(pj.body.sessionId, 'e2e_ar1')
   await sleep(300)
-  ws.send(JSON.stringify({ action: 'aim', x: 0, y: 0, r: 0 }))
-  ws.send(JSON.stringify({ action: 'swing', p: 1, d: 1 }))
+  ws.send(JSON.stringify({ action: 'orient', al: 10, be: 10, ga: 10 }))
   ws.send(JSON.stringify({ action: 'btn_A', state: 'pressed' }))
   await sleep(400)
   assert.deepEqual(stream.packets.filter(p => p.a).map(p => p.a), ['btn_A'])

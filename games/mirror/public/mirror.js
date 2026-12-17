@@ -1,9 +1,7 @@
 // Espelho do celular: um smartphone 3D na mesma orientação do celular do jogador.
-// Entrada = controle por giroscópio do backend (aim {x,y,r} −1…1, relativo à calibração
-// "Centralizar" do celular). Contrato do jogo: SSE 'events' com URLs relativas (/embed).
-// Os mesmos ângulos de HALF_RANGE/ROLL_RANGE de public/motion-core.js voltam a graus.
+// Entrada = controle por giroscópio do backend: orient {al,be,ga} = os ângulos reais do
+// DeviceOrientationEvent, 1:1 (giro completo de 360° em qualquer eixo). Contrato do jogo: SSE 'events'.
 
-const HALF_RANGE_DEG = 25, ROLL_RANGE_DEG = 60
 const $ = (id) => document.getElementById(id)
 const rad = (d) => (d * Math.PI) / 180
 
@@ -36,7 +34,8 @@ function blend(cur, tgt, k) {
 }
 
 // ---- estado ---------------------------------------------------------------------------
-let latest = { a: 0, b: 0, g: 0 }     // graus relativos ao "Centralizar"
+let latest = { a: 0, b: 0, g: 0 }     // última orientação recebida (graus)
+let yawZero = 0                        // "Zerar giro": alpha de referência (bússola do celular é arbitrária)
 let cur = matrixFor(0, 0, 0)
 let current = null                     // pid exibido (o último que mexeu)
 const names = {}                       // pid → apelido
@@ -44,7 +43,7 @@ const live = new Set()
 
 const phone = $('phone')
 function draw() {
-  cur = blend(cur, matrixFor(latest.a, latest.b, latest.g), 0.35)
+  cur = blend(cur, matrixFor(latest.a - yawZero, latest.b, latest.g), 0.5)
   const m = cur
   phone.style.transform = `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,0,0,0,1)`
   $('va').textContent = latest.a.toFixed(0); $('vb').textContent = latest.b.toFixed(0); $('vg').textContent = latest.g.toFixed(0)
@@ -71,13 +70,14 @@ es.onmessage = (ev) => {
     live.add(d.pid); if (d.nm) names[d.pid] = d.nm; current ??= d.pid; showStatus()
   } else if (d.type === 'player_leave') {
     live.delete(d.pid); if (current === d.pid) current = [...live][0] ?? null; showStatus()
-  } else if (d.a === 'aim' && [d.x, d.y, d.r].every(Number.isFinite)) {
+  } else if (d.a === 'orient' && [d.al, d.be, d.ga].every(Number.isFinite)) {
     current = d.pid; live.add(d.pid)
-    // x: direita +1 ↔ alpha cai; y: baixo +1 ↔ beta cai; r: pulso à direita +1 ↔ gamma sobe
-    latest = { a: -d.x * HALF_RANGE_DEG, b: -d.y * HALF_RANGE_DEG, g: d.r * ROLL_RANGE_DEG }
+    latest = { a: d.al, b: d.be, g: d.ga }
     showStatus()
   }
 }
+
+$('zero').addEventListener('click', () => { yawZero = latest.a })
 
 showStatus()
 draw()

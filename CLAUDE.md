@@ -112,8 +112,8 @@ public/
 ├── player-store.js                # playerId com validade (localStorage 10 min) p/ fila e controle
 ├── play.html / session.js         # Gamepad do jogador
 ├── gamepad.js                     # Handler de touch multi-touch
-├── motion-test.html               # /play/motion-test: raquete e medidor de batida para calibrar o giroscópio no aparelho
-├── motion-core.js / motion-pad.js / motion-pad.css  # Controle por giroscópio: ponteiro (aim), batida (swing), Começar/Centralizar, fallback mouse; lógica pura testada em tests/unit
+├── motion-test.html               # /play/motion-test: mostra os ângulos que o giroscópio do aparelho está mandando
+├── motion-pad.js / motion-pad.css  # Controle por giroscópio: só repassa a orientação real (orient), 1:1, sem calibrar
 ├── audio/engine.js + profiles.js  # Som no celular: música em loop + efeitos (WebAudio, sem arquivos); perfil por jogo, cues do jogo
 ├── totem-entry.html / totem-entry.js  # Tela de fila do totem (aceita ?instance=)
 └── websocket-client.js            # ArcadeWsClient com reconexão exponencial
@@ -294,7 +294,7 @@ Online = Redis `agent:online:{totemId}` (TTL 45 s). Offline: `join` → `423 "O 
 |------|--------|-----------|
 | `/ws/game` | `?sessionId=&playerId=` | Conexão do jogador ao jogo |
 
-**Controle por giroscópio** (`totem.controller = 'motion'`, copiado para `session.controller`; só jogo que declara `controllers: ['motion']` em `config.schema.json`): o celular manda `aim {x,y,r}` (−1…1, ~40/s, 60/s por socket) e `swing {p 0…1, d −1…1}` (≤8/s) + `btn_A|B`; o resto é recusado. Pacote ao jogo: `{ sid,pid,a:'aim',x,y,r,ts }` | `{ a:'swing',p,d }`. Plano: `docs/superpowers/specs/2026-12-15-controle-giroscopio-design.md` (fases 1–3 = backend, celular e seletor no painel prontos).
+**Controle por giroscópio** (`totem.controller = 'motion'`, copiado para `session.controller`; só jogo que declara `controllers: ['motion']` em `config.schema.json`): o celular só manda `orient {al,be,ga}` — os ângulos reais do `DeviceOrientationEvent` em graus (alpha 0…360, beta/gamma ±180), 1:1, sem calibração nem corte, ~40/s (60/s por socket); o resto é recusado. Pacote ao jogo: `{ sid,pid,a:'orient',al,be,ga,ts }`. Jogo de exemplo: `games/mirror` (smartphone 3D espelhado).
 
 **Heartbeat**: ping a cada 15s, encerra se sem pong em 30s. O `{type:'ping'}` JSON do cliente recebe `{type:'pong'}`.
 

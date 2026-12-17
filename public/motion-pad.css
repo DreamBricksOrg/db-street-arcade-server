@@ -7,9 +7,4 @@
 .mp-sub { font-size: 14px; color: var(--text-secondary); max-width: 28ch; }
 .mp-err { color: var(--db-danger-ink, #b91c1c); font-size: 14px; max-width: 32ch; }
 .mp-big { appearance: none; border: 0; border-radius: 999px; padding: 18px 44px; font: 700 20px var(--font-sans, system-ui); color: #fff; background: var(--surface-brand-strong, #1d4ed8); }
-.mp-aim { position: relative; width: min(52vw, 220px); aspect-ratio: 1; border-radius: 50%; background: var(--dpad, #cbd5e1); }
-.mp-aim i { position: absolute; inset: 38%; border-radius: 50%; background: var(--surface-brand-strong, #1d4ed8); transition: transform 0.04s; }
-.mp-row { display: flex; gap: 14px; align-items: center; }
-.mp-btn { appearance: none; border: 0; border-radius: 14px; min-width: 64px; min-height: 52px; padding: 0 16px; font: 700 16px var(--font-mono, monospace); background: var(--dpad, #cbd5e1); color: var(--text-primary); box-shadow: 0 4px 0 oklch(0.16 0.028 230 / 0.15); touch-action: none; }
-.mp-btn--a { min-width: 96px; min-height: 96px; border-radius: 50%; font-size: 28px; background: #107c10; color: #fff; }
-.mp-btn.pressed { transform: translateY(3px); filter: brightness(1.2); }
+.mp-angles { font: 700 20px/1.4 var(--font-mono, monospace); }

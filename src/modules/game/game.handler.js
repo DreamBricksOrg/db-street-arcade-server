@@ -63,8 +63,7 @@ export class GameHandler {
     this.connections.set(socket, {
       sessionId, playerId, alive: true,
       take: createTokenBucket(),           // 30 inputs/s sustained, bursts of 40
-      takeAnalog: createTokenBucket({ ratePerSec: 60, burst: 90 }),   // sticks e gatilhos
-      takeSwing: createTokenBucket({ ratePerSec: 8, burst: 8 }),      // batidas do giroscópio
+      takeAnalog: createTokenBucket({ ratePerSec: 60, burst: 90 }),   // sticks, gatilhos e giroscópio
       profile: session.controller === 'motion' ? 'motion' : session.transport === 'agent' ? 'xbox' : 'arcade',
       rejects: 0, rejectsSince: Date.now(),
     })
@@ -106,7 +105,7 @@ export class GameHandler {
       return
     }
     if (msg.kind === 'invalid') return this._reject(socket, meta, msg.reason)
-    const take = msg.kind === 'analog' ? meta.takeAnalog : msg.kind === 'swing' ? meta.takeSwing : meta.take
+    const take = msg.kind === 'analog' ? meta.takeAnalog : meta.take
     if (!take()) return this._reject(socket, meta, 'rate limit')
 
     const { kind: _kind, ...data } = msg

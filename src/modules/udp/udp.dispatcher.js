@@ -96,7 +96,7 @@ export class UdpDispatcher {
     const { sessionId, playerId, data, ts } = msg
     const { action, state } = data ?? {}
 
-    if (!sessionId || !action || !(state || 'x' in data || 'v' in data || 'p' in data)) {
+    if (!sessionId || !action || !(state || 'x' in data || 'v' in data || 'al' in data)) {
       log.warn({ sessionId }, 'Malformed input message — skipping')
       return
     }

@@ -138,7 +138,7 @@ async function boot(sid) {
   const motion = session.controller === 'motion'
   if (xbox || motion) document.getElementById('gamepad').hidden = true
   const send = (input) => ws.send(input)
-  const gp = xbox ? initXboxPad(send) : motion ? initMotionPad(send) : initGamepad(send)
+  const gp = xbox ? initXboxPad(send) : motion ? initMotionPad(send, { buttons: session.game === 'pointer' }) : initGamepad(send)
   if (xbox) applySkin(skin, 'xbox')   // depois do init: é ele que cria os botões
 
 

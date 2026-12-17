@@ -54,12 +54,20 @@ test('giroscópio: orient só no perfil motion; faixa e arredondamento', () => {
   const m = { profile: 'motion' }
   assert.equal(classifyMessage('{"action":"orient","al":0,"be":0,"ga":0,"ax":0,"ay":9.81,"az":0,"lx":0,"ly":0,"lz":0}').reason, 'unknown action', 'arcade não aceita')
   assert.deepEqual(classifyMessage('{"action":"orient","al":359.96,"be":-179.123,"ga":12.34,"ax":0.04,"ay":9.8123,"az":-1.26,"lx":-3,"ly":0,"lz":150}', m),
-    { kind: 'analog', action: 'orient', al: 360, be: -179.1, ga: 12.3, ax: 0, ay: 9.8, az: -1.3, lx: -3, ly: 0, lz: 150 })
+    { kind: 'analog', action: 'orient', al: 360, be: -179.1, ga: 12.3, ax: 0, ay: 9.8, az: -1.3, lx: -3, ly: 0, lz: 150, bt: 0 })
   for (const bad of [
     '{"action":"orient","al":361,"be":0,"ga":0,"ax":0,"ay":9.81,"az":0,"lx":0,"ly":0,"lz":0}', '{"action":"orient","al":-1,"be":0,"ga":0,"ax":0,"ay":9.81,"az":0,"lx":0,"ly":0,"lz":0}', '{"action":"orient","al":0,"be":181,"ga":0,"ax":0,"ay":9.81,"az":0,"lx":0,"ly":0,"lz":0}',
     '{"action":"orient","al":0,"be":0}', '{"action":"orient","al":"0","be":0,"ga":0,"ax":0,"ay":9.81,"az":0,"lx":0,"ly":0,"lz":0}',
     '{"action":"orient","al":0,"be":0,"ga":0}', '{"action":"orient","al":0,"be":0,"ga":0,"ax":201,"ay":0,"az":0,"lx":0,"ly":0,"lz":0}',
   ]) assert.equal(classifyMessage(bad, m).kind, 'invalid', bad)
+})
+
+test('giroscópio: bt (clique/centralizar) é opcional, inteiro 0…3', () => {
+  const m = { profile: 'motion' }
+  const o = (bt) => `{"action":"orient","al":1,"be":2,"ga":3,"ax":0,"ay":0,"az":0,"lx":0,"ly":0,"lz":0${bt === undefined ? '' : `,"bt":${bt}`}}`
+  assert.equal(classifyMessage(o(3), m).bt, 3)
+  assert.equal(classifyMessage(o(), m).bt, 0)
+  for (const bad of [4, -1, 1.5, '"1"']) assert.equal(classifyMessage(o(bad), m).kind, 'invalid', String(bad))
 })
 
 test('giroscópio: nada além de orient (sem botões, dpad nem Xbox)', () => {

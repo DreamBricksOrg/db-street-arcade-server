@@ -2,6 +2,7 @@
 // Só repassa a orientação real do aparelho, 1:1, sem calibrar, suavizar nem limitar:
 //   orient { action:'orient', al, be, ga, ax, ay, az, lx, ly, lz }   ~40/s, só quando muda
 //     al/be/ga = graus do DeviceOrientationEvent; ax/ay/az = aceleração com gravidade e lx/ly/lz = linear (m/s²)
+//   Com { buttons: true } (jogo Mouse) vai também bt: 1 = Clique, 2 = Centralizar (segurados).
 // Mesma assinatura do gamepad e do xbox-pad: initMotionPad(onInput) → { destroy }.
 
 const SEND_MS = 25
@@ -18,7 +19,7 @@ const HTML = `
     <p class="mp-angles" data-mp="angles">—</p>
   </div>`
 
-export function initMotionPad(onInput, root = document.getElementById('motion-pad')) {
+export function initMotionPad(onInput, { buttons = false, root = document.getElementById('motion-pad') } = {}) {
   if (!root) throw new Error('#motion-pad not found')
   root.innerHTML = HTML
   root.hidden = false
@@ -27,6 +28,7 @@ export function initMotionPad(onInput, root = document.getElementById('motion-pa
   let latest = null          // { al, be, ga }
   let acc = { ax: 0, ay: 0, az: 0, lx: 0, ly: 0, lz: 0 }
   let sent = null
+  let bt = 0                 // botões segurados (bit 1 = clique, 2 = centralizar)
   let wake = null
   const cleanups = []
   const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); cleanups.push(() => target.removeEventListener(type, fn, opts)) }
@@ -44,13 +46,33 @@ export function initMotionPad(onInput, root = document.getElementById('motion-pa
   const timer = setInterval(() => {
     if (!latest) return
     const { al, be, ga } = latest
-    const msg = { action: 'orient', al, be, ga, ...acc }
+    const msg = { action: 'orient', al, be, ga, ...acc, ...(buttons ? { bt } : {}) }
     const key = JSON.stringify(msg)
     if (key === sent) return
     sent = key
     onInput(msg)
     $('angles').textContent = `α ${al.toFixed(0)}°  β ${be.toFixed(0)}°  γ ${ga.toFixed(0)}°\n${Math.hypot(acc.ax, acc.ay, acc.az).toFixed(1)} m/s²`
   }, SEND_MS)
+
+  // Botões (multi-toque por pointerId): o estado segue em todo orient, então um pacote perdido não trava o clique
+  const held = new Map()
+  if (buttons) {
+    $('buttons').hidden = false
+    const sync = () => { bt = [...held.values()].reduce((m, b) => m | b, 0) }
+    on(root, 'pointerdown', (e) => {
+      const b = e.target.closest('[data-bt]')
+      if (!b) return
+      e.preventDefault(); held.set(e.pointerId, +b.dataset.bt); b.classList.add('pressed'); sync(); navigator.vibrate?.(15)
+    })
+    const release = (e) => {
+      if (!held.delete(e.pointerId)) return
+      root.querySelectorAll('[data-bt].pressed').forEach((b) => { if (![...held.values()].includes(+b.dataset.bt)) b.classList.remove('pressed') })
+      sync()
+    }
+    on(root, 'pointerup', release)
+    on(root, 'pointercancel', release)
+    on(root, 'contextmenu', (e) => e.preventDefault())
+  }
 
   const fail = (msg) => { $('err').textContent = msg; $('err').hidden = false }
   on($('go'), 'click', async () => {

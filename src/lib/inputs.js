@@ -17,8 +17,9 @@ export const STICKS   = new Set(['stick_L', 'stick_R'])   // { x, y } em −1…
 export const TRIGGERS = new Set(['trig_L', 'trig_R'])     // { value } em 0…1
 
 // Controle por giroscópio (controller 'motion'): o celular só repassa a orientação, sem calibrar nem cortar.
-//   orient { al, be, ga, ax, ay, az, lx, ly, lz }
+//   orient { al, be, ga, ax, ay, az, lx, ly, lz, bt? }
 //     al/be/ga = ângulos do DeviceOrientationEvent em graus: alpha 0…360, beta −180…180, gamma −180…180
+//     bt (opcional, 0…3) = botões do celular segurados: bit 1 = clique, bit 2 = centralizar (jogo Mouse)
 //     ax/ay/az = aceleração com gravidade (m/s², eixos do aparelho); lx/ly/lz = aceleração linear, sem gravidade
 
 const round2 = (n) => Math.round(n * 100) / 100
@@ -43,7 +44,9 @@ export function classifyMessage(raw, { extended = false, profile = extended ? 'x
       if (!inRange(msg[k], -200, 200)) return { kind: 'invalid', reason: 'bad accel value' }   // sensores vão até ~157 m/s² (16 g)
       acc[k] = round1(msg[k])
     }
-    return { kind: 'analog', action: 'orient', al: round1(msg.al), be: round1(msg.be), ga: round1(msg.ga), ...acc }
+    const bt = msg.bt ?? 0
+    if (!Number.isInteger(bt) || bt < 0 || bt > 3) return { kind: 'invalid', reason: 'bad buttons value' }
+    return { kind: 'analog', action: 'orient', al: round1(msg.al), be: round1(msg.be), ga: round1(msg.ga), ...acc, bt }
   }
   const extended_ = profile === 'xbox'
   if (extended_ && STICKS.has(msg.action)) {

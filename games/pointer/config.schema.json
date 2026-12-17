@@ -1,0 +1,7 @@
+{
+  "title": "Mouse",
+  "controllers": ["motion"],
+  "fields": [
+    { "key": "widthDeg", "label": "Sensibilidade: graus de giro para cruzar a tela", "type": "number", "unit": "graus", "min": 15, "max": 120, "step": 5, "default": 50, "help": "Menor = o ponteiro corre mais com pouco movimento." }
+  ]
+}

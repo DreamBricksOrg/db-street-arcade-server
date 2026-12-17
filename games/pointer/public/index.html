@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mouse</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; cursor: none; }
+    body { background: radial-gradient(ellipse at 50% 30%, #1c2540 0%, #0b0e14 75%); color: #e6edf3;
+           font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    #grid { position: fixed; inset: 12% 8% 14%; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 2.4vmin; }
+    .tile { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: .4em; border-radius: 2vmin;
+            background: #141926; border: 2px solid #232c42; font-size: 3.2vmin; font-weight: 700; transition: background .12s, border-color .12s, transform .12s; }
+    .tile small { font-size: 2vmin; font-weight: 500; color: #7d8590; }
+    .tile.hover { background: #1d2a4a; border-color: #4de1c1; transform: scale(1.03); }
+    .tile.hit { background: #4de1c1; color: #0b0e14; }
+    .tile.hit small { color: #0b0e14; }
+    #hud { position: fixed; top: 2.4vmin; left: 3vmin; right: 3vmin; display: flex; justify-content: space-between; font-size: 2.4vmin; color: #7d8590; }
+    #hud b { color: #4de1c1; }
+    #hint { position: fixed; bottom: 3vmin; left: 0; right: 0; text-align: center; font-size: 2.2vmin; color: #7d8590; }
+    .cursor { position: fixed; left: 0; top: 0; width: 4.4vmin; height: 4.4vmin; margin: 0; pointer-events: none; will-change: transform; z-index: 10; }
+    .cursor svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 4px #000a); }
+    .cursor span { position: absolute; left: 3.6vmin; top: 3.6vmin; padding: .2em .6em; border-radius: 1em; font-size: 1.8vmin; font-weight: 700; color: #0b0e14; white-space: nowrap; }
+    .ripple { position: fixed; width: 2vmin; height: 2vmin; margin: -1vmin 0 0 -1vmin; border-radius: 50%; border: .5vmin solid; pointer-events: none; animation: rip .5s ease-out forwards; z-index: 9; }
+    @keyframes rip { to { transform: scale(7); opacity: 0; } }
+  </style>
+</head>
+<body>
+  <div id="hud"><span>Cliques <b id="clicks">0</b></span><span id="status">aguardando celular…</span></div>
+  <div id="grid"></div>
+  <div id="hint">Segure o celular como um controle remoto, aponte para a tela e toque em Clique.</div>
+  <script type="module" src="pointer.js"></script>
+</body>
+</html>

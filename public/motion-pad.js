@@ -17,6 +17,11 @@ const HTML = `
   </div>
   <div class="mp-play" data-mp="play" hidden>
     <p class="mp-angles" data-mp="angles">—</p>
+    <p class="mp-sub" data-mp="hint"></p>
+    <div class="mp-row" data-mp="buttons" hidden>
+      <button type="button" class="mp-btn" data-bt="2">Centralizar</button>
+      <button type="button" class="mp-btn mp-btn--click" data-bt="1">Clique</button>
+    </div>
   </div>`
 
 export function initMotionPad(onInput, { buttons = false, root = document.getElementById('motion-pad') } = {}) {

@@ -1,8 +1,8 @@
 // Controle por giroscópio no celular (totens com controller 'motion'): o celular é o Wii Remote.
 // Mesma assinatura do gamepad e do xbox-pad: initMotionPad(onInput) → { destroy }.
 //   aim   { action:'aim', x, y, r }      ~40/s, só quando muda (posição ABSOLUTA: pacote perdido não desvia)
-//                                        o ping-pong ignora (o boneco corre sozinho); fica para jogos de mira
-//   swing { action:'swing', p, d }       batida detectada aqui (motion-core.js): é o que o ping-pong usa
+//                                        para jogos de mira
+//   swing { action:'swing', p, d }       batida detectada aqui (motion-core.js): para jogos de raquete
 //   btn_A | btn_B { action, state }
 // Sem sensor (desktop, permissão negada, HTTP): o mouse faz o ponteiro e o clique faz a batida.
 

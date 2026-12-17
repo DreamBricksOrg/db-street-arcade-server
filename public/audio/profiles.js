@@ -136,20 +136,5 @@ const fallback = {
   sfx: COMMON_SFX,
 }
 
-// Ping-pong: música leve; o celular treme junto (motion-pad) a cada cue.
-const pingpong = {
-  music: {
-    bpm: 112, leadWave: 'triangle', bassWave: 'triangle', drums: false,
-    lead: join(arp([72, 76, 79]), arp([71, 74, 79]), arp([69, 72, 76]), arp([67, 71, 74])),
-    bass: join(pump(48), pump(43), pump(45), pump(43)),
-  },
-  sfx: {
-    ...COMMON_SFX,
-    hit:   [{ f: 1100, f2: 700, d: 0.05, t: 'square', v: 0.28 }],
-    point: [{ f: 600, d: 0.08, t: 'square', v: 0.3 }, { f: 900, d: 0.18, t: 'square', v: 0.3, at: 0.08 }],
-    lose:  [{ f: 400, f2: 150, d: 0.35, t: 'sawtooth', v: 0.3 }],
-  },
-}
-
-export const PROFILES = { nave, snake, 'brick-rush': brickRush, tetris, breakout, pingpong }
+export const PROFILES = { nave, snake, 'brick-rush': brickRush, tetris, breakout }
 export const profileFor = (game) => PROFILES[game] ?? fallback

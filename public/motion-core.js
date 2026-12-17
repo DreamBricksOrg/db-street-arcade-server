@@ -47,7 +47,7 @@ export function createGravityFilter(k = 0.9) {
 /**
  * Uma batida = pico de aceleração linear acima do limiar. Abre quando passa de `threshold`,
  * acompanha o pico e fecha em `windowMs` (ou quando a aceleração cai à metade do pico).
- * Tremor de mão fica abaixo de ~3 m/s²; um braço de ping-pong passa de 15.
+ * Tremor de mão fica abaixo de ~3 m/s²; uma batida de raquete passa de 15.
  * @returns {(a:{x:number,y:number,z:number}, t:number) => ({p:number,d:number}|null)}
  */
 export function createSwingDetector({ threshold = 14, maxPower = 40, windowMs = 90, gapMs = 250 } = {}) {

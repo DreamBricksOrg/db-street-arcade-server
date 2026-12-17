@@ -11,7 +11,6 @@ Cada jogo é uma aplicação isolada que segue o padrão de integração descrit
 | 🧱 Brick Rush | [`brick-rush/`](brick-rush/) | 9100 | 9101 | Platformer estilo Transformice; partidas de N rounds em mapas WFC |
 | 🟦 Tetris | [`tetris/`](tetris/) | 9200 | 9201 | Um tabuleiro por celular; limpar 2+ linhas manda lixo aos outros. Também roda no `/embed` |
 | 🏓 Breakout | [`breakout/`](breakout/) | 9300 | 9301 | Cooperativo: todos quebram os mesmos tijolos, cada um com raquete e vidas. Também roda no `/embed` |
-| 🏸 Ping-pong | [`pingpong/`](pingpong/) | — | — | Só iframe (`/embed`), estilo tênis de mesa do Wii Sports Resort, controle por giroscópio (`controller: 'motion'`). 1×1; vaga vazia = IA. O boneco corre sozinho até a bola; o celular só manda a batida (`swing`): o lado do golpe escolhe para onde vai, a força a velocidade, e o timing desvia (cedo = esquerda, tarde = direita). `?mouse=1` testa com o mouse (mexer = direção, clique = batida). Arte: `scripts/gen-pingpong-art.py`. Plano: `docs/superpowers/specs/2026-12-15-pingpong-wii-design.md` |
 
 ## Convenções (todo jogo segue)
 

@@ -96,12 +96,14 @@ async function boot(sid) {
   // O navegador só libera o áudio com um toque real (click). Tentamos já ao conectar
   // (funciona onde o site já foi liberado) e, se o som não subir, um aviso de tela
   // cheia pede UM toque — o controle não serve, pois cancela os eventos de toque.
-  const audio = createAudio(profileFor(session.game))
+  const profile = profileFor(session.game)
+  const audio = createAudio(profile)
   audio.startMusic()
   audio.unlock()
   paintSound(audio.muted)
+  $sound.hidden = !profile.music   // jogo sem trilha (Giro): sem botão de som nem aviso
   const gateTimer = setInterval(() => { if (audio.running) { $gate.hidden = true; clearInterval(gateTimer) } }, 300)
-  setTimeout(() => { if (!audio.running && !audio.muted) $gate.hidden = false }, 500)
+  setTimeout(() => { if (profile.music && !audio.running && !audio.muted) $gate.hidden = false }, 500)
   $gate.addEventListener('click', () => { audio.unlock(); $gate.hidden = true })
   $sound.addEventListener('click', () => {
     audio.unlock()

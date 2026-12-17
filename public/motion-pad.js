@@ -16,7 +16,6 @@ const HTML = `
   </div>
   <div class="mp-play" data-mp="play" hidden>
     <p class="mp-angles" data-mp="angles">—</p>
-    <p class="mp-sub" data-mp="hint">Girando o celular, o modelo na tela gira igual.</p>
   </div>`
 
 export function initMotionPad(onInput, root = document.getElementById('motion-pad')) {

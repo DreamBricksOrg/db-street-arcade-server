@@ -136,5 +136,8 @@ const fallback = {
   sfx: COMMON_SFX,
 }
 
-export const PROFILES = { nave, snake, 'brick-rush': brickRush, tetris, breakout }
+// Giro (games/mirror): só repassa o sensor, sem música nem efeitos.
+const mirror = { sfx: COMMON_SFX }
+
+export const PROFILES = { nave, snake, 'brick-rush': brickRush, tetris, breakout, mirror }
 export const profileFor = (game) => PROFILES[game] ?? fallback

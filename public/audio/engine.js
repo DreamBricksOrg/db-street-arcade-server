@@ -114,7 +114,7 @@ export function createAudio(profile) {
     },
 
     /** Liga a música (começa de fato quando o áudio estiver liberado). */
-    startMusic() { wantMusic = true; startTimer() },
+    startMusic() { if (!profile.music) return; wantMusic = true; startTimer() },   // perfil sem `music` = sem trilha
     stopMusic() { wantMusic = false; stopTimer() },
 
     cue(name) {

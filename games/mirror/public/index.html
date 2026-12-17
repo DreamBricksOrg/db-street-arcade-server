@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Espelho do celular</title>
+  <title>Giro</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     :root { --bg: #0b0e14; --panel: #141926; --accent: #4de1c1; --text: #e6edf3; --muted: #7d8590; }
@@ -100,9 +100,10 @@
   </div>
 
   <div id="hud">
-    <h1 id="who">Espelho do celular</h1>
+    <h1 id="who">Giro</h1>
     <div id="status"><span id="dot"></span><span id="status-text">iniciando…</span></div>
     <div id="vals">alpha <b id="va">—</b>°<br>beta <b id="vb">—</b>°<br>gamma <b id="vg">—</b>°</div>
+    <br><span style="color:var(--muted)">aceleração m/s²</span><br>c/ gravidade <b id="acc">—</b><br>linear <b id="lin">—</b><br>força <b id="mag">—</b> m/s²
     <button id="zero">Zerar giro (yaw)</button>
   </div>
   <script src="mirror.js"></script>

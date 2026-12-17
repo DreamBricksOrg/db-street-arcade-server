@@ -294,7 +294,7 @@ Online = Redis `agent:online:{totemId}` (TTL 45 s). Offline: `join` → `423 "O 
 |------|--------|-----------|
 | `/ws/game` | `?sessionId=&playerId=` | Conexão do jogador ao jogo |
 
-**Controle por giroscópio** (`totem.controller = 'motion'`, copiado para `session.controller`; só jogo que declara `controllers: ['motion']` em `config.schema.json`): o celular só manda `orient {al,be,ga}` — os ângulos reais do `DeviceOrientationEvent` em graus (alpha 0…360, beta/gamma ±180), 1:1, sem calibração nem corte, ~40/s (60/s por socket); o resto é recusado. Pacote ao jogo: `{ sid,pid,a:'orient',al,be,ga,ts }`. Jogo de exemplo: `games/mirror` (smartphone 3D espelhado).
+**Controle por giroscópio** (`totem.controller = 'motion'`, copiado para `session.controller`; só jogo que declara `controllers: ['motion']` em `config.schema.json`): o celular só manda `orient {al,be,ga,ax,ay,az,lx,ly,lz}` — os ângulos reais do `DeviceOrientationEvent` em graus (alpha 0…360, beta/gamma ±180) e a aceleração em m/s² (`a*` com gravidade, `l*` linear), 1:1, sem calibração nem corte, ~40/s (60/s por socket); o resto é recusado. Pacote ao jogo: `{ sid,pid,a:'orient',al,be,ga,ax,ay,az,lx,ly,lz,ts }`. Jogo de exemplo: `games/mirror` (página "Giro": smartphone 3D espelhado + aceleração).
 
 **Heartbeat**: ping a cada 15s, encerra se sem pong em 30s. O `{type:'ping'}` JSON do cliente recebe `{type:'pong'}`.
 

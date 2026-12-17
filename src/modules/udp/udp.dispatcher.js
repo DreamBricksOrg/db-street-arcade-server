@@ -119,7 +119,7 @@ export class UdpDispatcher {
   }
 
   /** Builds the compact packet per PLAN TASK-U5.2 (always < 512 bytes). */
-  _buildPacket(sessionId, playerId, { action, state, x, y, v, al, be, ga }, ts) {
+  _buildPacket(sessionId, playerId, { action, state, x, y, v, al, be, ga, ax, ay, az, lx, ly, lz }, ts) {
     const base = {
       sid: sessionId.slice(0, 8),
       pid: (playerId ?? '').slice(0, 8),
@@ -128,7 +128,7 @@ export class UdpDispatcher {
     const stamp = { ts: Number(String(ts ?? Date.now()).slice(-7)) }
     if (state) return { ...base, s: state === 'pressed' ? 1 : 0, ...stamp }
     if (v !== undefined) return { ...base, v, ...stamp }                    // gatilho
-    if (al !== undefined) return { ...base, al, be, ga, ...stamp }          // orientação (giroscópio)
+    if (al !== undefined) return { ...base, al, be, ga, ax, ay, az, lx, ly, lz, ...stamp }          // orientação (giroscópio)
     return { ...base, x, y, ...stamp }                                      // stick
   }
 }

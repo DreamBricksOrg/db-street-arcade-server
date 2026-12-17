@@ -7,4 +7,4 @@
 .mp-sub { font-size: 14px; color: var(--text-secondary); max-width: 28ch; }
 .mp-err { color: var(--db-danger-ink, #b91c1c); font-size: 14px; max-width: 32ch; }
 .mp-big { appearance: none; border: 0; border-radius: 999px; padding: 18px 44px; font: 700 20px var(--font-sans, system-ui); color: #fff; background: var(--surface-brand-strong, #1d4ed8); }
-.mp-angles { font: 700 20px/1.4 var(--font-mono, monospace); }
+.mp-angles { white-space: pre-line; font: 700 20px/1.4 var(--font-mono, monospace); }

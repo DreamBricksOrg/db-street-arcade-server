@@ -1,6 +1,7 @@
 // Controle por giroscópio no celular (totens com controller 'motion').
 // Só repassa a orientação real do aparelho, 1:1, sem calibrar, suavizar nem limitar:
-//   orient { action:'orient', al, be, ga }   graus do DeviceOrientationEvent, ~40/s, só quando muda
+//   orient { action:'orient', al, be, ga, ax, ay, az, lx, ly, lz }   ~40/s, só quando muda
+//     al/be/ga = graus do DeviceOrientationEvent; ax/ay/az = aceleração com gravidade e lx/ly/lz = linear (m/s²)
 // Mesma assinatura do gamepad e do xbox-pad: initMotionPad(onInput) → { destroy }.
 
 const SEND_MS = 25
@@ -25,6 +26,7 @@ export function initMotionPad(onInput, root = document.getElementById('motion-pa
   const $ = (k) => root.querySelector(`[data-mp="${k}"]`)
 
   let latest = null          // { al, be, ga }
+  let acc = { ax: 0, ay: 0, az: 0, lx: 0, ly: 0, lz: 0 }
   let sent = null
   let wake = null
   const cleanups = []
@@ -35,22 +37,29 @@ export function initMotionPad(onInput, root = document.getElementById('motion-pa
     latest = { al: e.alpha, be: e.beta, ga: e.gamma ?? 0 }
   })
 
+  on(window, 'devicemotion', (e) => {
+    const g = e.accelerationIncludingGravity, l = e.acceleration
+    acc = { ax: g?.x ?? 0, ay: g?.y ?? 0, az: g?.z ?? 0, lx: l?.x ?? 0, ly: l?.y ?? 0, lz: l?.z ?? 0 }
+  })
+
   const timer = setInterval(() => {
     if (!latest) return
     const { al, be, ga } = latest
-    const key = `${al},${be},${ga}`
+    const msg = { action: 'orient', al, be, ga, ...acc }
+    const key = JSON.stringify(msg)
     if (key === sent) return
     sent = key
-    onInput({ action: 'orient', al, be, ga })
-    $('angles').textContent = `α ${al.toFixed(0)}°  β ${be.toFixed(0)}°  γ ${ga.toFixed(0)}°`
+    onInput(msg)
+    $('angles').textContent = `α ${al.toFixed(0)}°  β ${be.toFixed(0)}°  γ ${ga.toFixed(0)}°\n${Math.hypot(acc.ax, acc.ay, acc.az).toFixed(1)} m/s²`
   }, SEND_MS)
 
   const fail = (msg) => { $('err').textContent = msg; $('err').hidden = false }
   on($('go'), 'click', async () => {
     try {
-      const T = window.DeviceOrientationEvent
-      if (typeof T?.requestPermission === 'function' && await T.requestPermission() !== 'granted') {
-        return fail('Permissão negada. Nas configurações do Safari, ative "Movimento e orientação" e recarregue.')
+      for (const T of [window.DeviceOrientationEvent, window.DeviceMotionEvent]) {
+        if (typeof T?.requestPermission === 'function' && await T.requestPermission() !== 'granted') {
+          return fail('Permissão negada. Nas configurações do Safari, ative "Movimento e orientação" e recarregue.')
+        }
       }
     } catch (err) { return fail(`Não deu para ligar os sensores: ${err.message}`) }
     $('start').hidden = true

@@ -31,8 +31,11 @@ test('Começar liga o giroscópio: os ângulos reais saem 1:1 pelo WebSocket', a
   await expect(page.locator('[data-mp="play"]')).toBeVisible()
 
   // sem calibração, sem corte: 300° de giro e 170° de inclinação chegam como estão
-  await page.evaluate(() => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { alpha: 300, beta: -170, gamma: 40 })))
-  await expect.poll(() => sent.filter(m => m.action === 'orient').at(-1)).toMatchObject({ al: 300, be: -170, ga: 40 })
+  await page.evaluate(() => {
+    window.dispatchEvent(Object.assign(new Event('devicemotion'), { accelerationIncludingGravity: { x: 1, y: 9.8, z: -2 }, acceleration: { x: 0.5, y: 0, z: -3 } }))
+    window.dispatchEvent(Object.assign(new Event('deviceorientation'), { alpha: 300, beta: -170, gamma: 40 }))
+  })
+  await expect.poll(() => sent.filter(m => m.action === 'orient').at(-1)).toMatchObject({ al: 300, be: -170, ga: 40, ax: 1, ay: 9.8, az: -2, lx: 0.5, ly: 0, lz: -3 })
   expect(sent.some(m => m.action === 'swing' || m.action === 'aim')).toBe(false)
 })
 

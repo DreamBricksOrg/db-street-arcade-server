@@ -1,6 +1,7 @@
-// Espelho do celular: um smartphone 3D na mesma orientação do celular do jogador.
+// Giro: um smartphone 3D na mesma orientação do celular do jogador.
 // Entrada = controle por giroscópio do backend: orient {al,be,ga} = os ângulos reais do
-// DeviceOrientationEvent, 1:1 (giro completo de 360° em qualquer eixo). Contrato do jogo: SSE 'events'.
+// DeviceOrientationEvent, 1:1 (giro completo de 360° em qualquer eixo), mais a aceleração (m/s²):
+// ax/ay/az com gravidade, lx/ly/lz linear. Contrato do jogo: SSE 'events'.
 
 const $ = (id) => document.getElementById(id)
 const rad = (d) => (d * Math.PI) / 180
@@ -38,6 +39,7 @@ let latest = { a: 0, b: 0, g: 0 }     // última orientação recebida (graus)
 let yawZero = 0                        // "Zerar giro": alpha de referência (bússola do celular é arbitrária)
 let cur = matrixFor(0, 0, 0)
 let current = null                     // pid exibido (o último que mexeu)
+let accel = { ax: 0, ay: 0, az: 0, lx: 0, ly: 0, lz: 0 }
 const names = {}                       // pid → apelido
 const live = new Set()
 
@@ -48,6 +50,10 @@ function draw() {
   phone.style.transform = `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,0,0,0,1)`
   $('va').textContent = latest.a.toFixed(0); $('vb').textContent = latest.b.toFixed(0); $('vg').textContent = latest.g.toFixed(0)
   $('scr-angles').innerHTML = `α ${latest.a.toFixed(0)}° &nbsp; β ${latest.b.toFixed(0)}° &nbsp; γ ${latest.g.toFixed(0)}°`
+  const f = (n) => n.toFixed(1).padStart(5)
+  $('acc').textContent = `${f(accel.ax)} ${f(accel.ay)} ${f(accel.az)}`
+  $('lin').textContent = `${f(accel.lx)} ${f(accel.ly)} ${f(accel.lz)}`
+  $('mag').textContent = Math.hypot(accel.lx, accel.ly, accel.lz).toFixed(1)
   requestAnimationFrame(draw)
 }
 
@@ -73,6 +79,7 @@ es.onmessage = (ev) => {
   } else if (d.a === 'orient' && [d.al, d.be, d.ga].every(Number.isFinite)) {
     current = d.pid; live.add(d.pid)
     latest = { a: d.al, b: d.be, g: d.ga }
+    accel = d
     showStatus()
   }
 }

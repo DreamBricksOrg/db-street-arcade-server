@@ -106,9 +106,9 @@ await scenario('orient chega ao jogo 1:1; sessão informa controller motion', as
   const ws = await wsConnect(pj.body.sessionId, 'e2e_mo1')
   await sleep(300)
   for (const m of [
-    { action: 'orient', al: 359.94, be: -170.5, ga: 45.25 },
+    { action: 'orient', al: 359.94, be: -170.5, ga: 45.25, ax: 0.2, ay: 9.81, az: -0.4, lx: 1.5, ly: 0, lz: -2.25 },
     { action: 'btn_A', state: 'pressed' },            // botões não existem no motion
-    { action: 'orient', al: 400, be: 0, ga: 0 },       // fora da faixa
+    { action: 'orient', al: 400, be: 0, ga: 0, ax: 0, ay: 0, az: 0, lx: 0, ly: 0, lz: 0 },       // fora da faixa
     { action: 'dpad_up', state: 'pressed' },           // arcade não vale no motion
     { action: 'aim', x: 0, y: 0, r: 0 },               // protocolo antigo
   ]) ws.send(JSON.stringify(m))
@@ -116,6 +116,7 @@ await scenario('orient chega ao jogo 1:1; sessão informa controller motion', as
   const inputs = stream.packets.filter(p => p.a)
   assert.deepEqual(inputs.map(p => p.a), ['orient'], JSON.stringify(inputs))
   assert.deepEqual([inputs[0].al, inputs[0].be, inputs[0].ga], [359.9, -170.5, 45.3])
+  assert.deepEqual([inputs[0].ax, inputs[0].ay, inputs[0].az, inputs[0].lx, inputs[0].ly, inputs[0].lz], [0.2, 9.8, -0.4, 1.5, 0, -2.3])
   ws.close(); stream.close()
 })
 
@@ -126,7 +127,7 @@ await scenario('totem arcade não aceita orient', async () => {
   const pj = await j('POST', `/api/totems/${t._id}/queue/join?instance=ar1`, { playerId: 'e2e_ar1' })
   const ws = await wsConnect(pj.body.sessionId, 'e2e_ar1')
   await sleep(300)
-  ws.send(JSON.stringify({ action: 'orient', al: 10, be: 10, ga: 10 }))
+  ws.send(JSON.stringify({ action: 'orient', al: 10, be: 10, ga: 10, ax: 0, ay: 0, az: 0, lx: 0, ly: 0, lz: 0 }))
   ws.send(JSON.stringify({ action: 'btn_A', state: 'pressed' }))
   await sleep(400)
   assert.deepEqual(stream.packets.filter(p => p.a).map(p => p.a), ['btn_A'])

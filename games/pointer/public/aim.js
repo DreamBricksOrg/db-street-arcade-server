@@ -20,8 +20,8 @@ export function pointing(alpha, beta) {
 export function createCursor({ widthDeg = 50, smoothing = 0.5 } = {}) {
   let ref = null, x = null, y = null
   return {
-    /** A direção atual vira o centro da tela. */
-    recenter() { ref = null },
+    /** A direção atual vira o centro da tela e o ponteiro vai para lá na hora (sem deslizar). */
+    recenter() { ref = null; x = y = null },
     /** @returns {{x:number,y:number}} em pixels dentro de w×h */
     update(alpha, beta, w, h) {
       const p = pointing(alpha, beta)

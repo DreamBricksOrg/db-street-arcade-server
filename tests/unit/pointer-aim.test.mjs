@@ -23,6 +23,12 @@ test('cursor: começa no centro, gira para a direita/cima e o limite da tela seg
   assert.equal(c.update(40, 0, 1000, 500).x, 1000, 'passou da borda direita')
   c.recenter()
   near(c.update(40, 0, 1000, 500).x, 500)            // recentralizar: onde aponta vira o meio
+
+  const smooth = createCursor({ widthDeg: 50, smoothing: 0.9 })   // mesmo com suavização forte, recentralizar vai ao centro na hora
+  smooth.update(100, 0, 1000, 500); smooth.update(80, 0, 1000, 500)
+  smooth.recenter()
+  const snap = smooth.update(80, 0, 1000, 500)
+  near(snap.x, 500); near(snap.y, 250)
 })
 
 test('cursor: gamma (rolagem do pulso) não existe na conta e a volta 359°→0° não salta', () => {
